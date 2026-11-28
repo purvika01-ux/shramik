@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
-import { ArrowLeft, Pencil, Phone, Trash2, UserCheck, UserX, IndianRupee, CalendarDays, PenLine } from 'lucide-react'
+import { ChevronLeft, Pencil, Phone, Trash2, UserCheck, UserX, IndianRupee, CalendarDays, PenLine } from 'lucide-react'
 import { Avatar, Button, Card, DayBadge, EmptyState, StatusBadge } from './ui'
 import TransactionList from './TransactionList'
 import LabourForm from './LabourForm'
+import MobileStatusBar from './MobileStatusBar'
 import { useData } from '../context/DataContext'
 import { useLang } from '../i18n/LanguageContext'
 import { useConfirm } from './ConfirmationDialog'
@@ -25,7 +26,6 @@ export default function LabourProfile({ labourId, navigate }) {
 
   const history = useMemo(() => (labour ? attendanceHistory(data, labourId) : []), [data, labourId, labour])
   const txns = useMemo(() => sortTxnsDesc(data.transactions.filter((x) => x.labourId === labourId)), [data.transactions, labourId])
-  // Correction notes by date
   const correctionsByDate = useMemo(() => {
     const m = {}
     for (const c of data.corrections) if (c.labourId === labourId) (m[c.date] ||= []).push(c)
@@ -34,13 +34,19 @@ export default function LabourProfile({ labourId, navigate }) {
 
   if (!labour) {
     return (
-      <Card>
-        <EmptyState title={t('prof.notFound')} action={<Button onClick={() => navigate('/labour')}>{t('prof.back')}</Button>} />
-      </Card>
+      <div className="mx-auto flex min-h-[100svh] w-full max-w-md flex-col bg-[#f8faf9] p-6 text-center">
+        <p className="text-slate-700">{t('prof.notFound')}</p>
+        <button
+          type="button"
+          onClick={() => navigate('/labour')}
+          className="mt-4 rounded-xl bg-[#16a34a] py-2 text-white font-bold"
+        >
+          {t('prof.back')}
+        </button>
+      </div>
     )
   }
 
-  // Corrections saved before the shift change stored plain letters (P/H/A)
   const entryText = (e) => (!e ? '—' : typeof e === 'string' ? e : describeEntry(e, t))
 
   const toggleStatus = async () => {
@@ -73,127 +79,121 @@ export default function LabourProfile({ labourId, navigate }) {
   const visibleHistory = showAll ? history : history.slice(0, PAGE)
 
   return (
-    <div className="space-y-4">
-      <button type="button" onClick={() => navigate('/labour')} className="hidden h-11 md:inline-flex items-center gap-2 pr-3 text-[15px] font-semibold text-slate-600">
-        <ArrowLeft className="size-5" /> {t('prof.back')}
-      </button>
+    <div className="mx-auto flex min-h-[100svh] w-full max-w-md flex-col bg-[#f8faf9] text-slate-900 shadow-xl sm:my-4 sm:min-h-[844px] sm:rounded-[36px] sm:border sm:border-slate-200 overflow-hidden relative pb-10">
+      <MobileStatusBar />
 
-      <Card className="p-5">
-        <div className="flex items-start gap-4">
-          <Avatar name={labour.name} className="size-14 text-lg" />
-          <div className="min-w-0 flex-1">
-            <h1 className="text-xl font-bold text-slate-900">{labour.name}</h1>
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-500">
-              <span>{labour.id}</span>
-              <StatusBadge status={labour.status} />
-            </div>
-            {labour.mobile ? (
-              <a href={`tel:${labour.mobile}`} className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-lg bg-green-50 px-3 text-sm font-semibold text-green-700">
-                <Phone className="size-4" /> {labour.mobile}
-              </a>
-            ) : (
-              <p className="mt-1 text-sm text-slate-500">{t('lab.noMobile')}</p>
-            )}
-          </div>
-        </div>
-        <div className="mt-4 flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3">
-          <span className="text-sm text-slate-600">{t('prof.dailyWage')}</span>
-          <span className="text-xl font-bold text-slate-900">{formatINR(labour.dailyWage)}</span>
-        </div>
-        <div className="mt-3 grid grid-cols-2 gap-3 [&>button]:px-3">
-          <Button variant="secondary" icon={Pencil} onClick={() => setEditOpen(true)}>{t('common.edit')}</Button>
-          <Button variant="secondary" icon={IndianRupee} onClick={() => navigate(`/hisab/${labour.id}`)}>{t('nav.hisab')}</Button>
-        </div>
-      </Card>
+      <div className="flex items-center justify-between px-5 pt-1 pb-2">
+        <button
+          type="button"
+          onClick={() => navigate('/labour')}
+          className="-ml-2 flex size-10 items-center justify-center rounded-full text-slate-800 transition active:scale-95 hover:bg-slate-100"
+          aria-label={t('common.back')}
+        >
+          <ChevronLeft className="size-6" strokeWidth={2.5} />
+        </button>
 
-      <div className="grid grid-cols-2 gap-3">
-        <Stat
-          label={t('prof.sessions')}
-          value={s.daysWorked}
-          hint={`${t('prof.sessionsHint', { p: s.full, h: s.half, t: s.hourly, a: s.absent })}${s.extraHours ? ` · ${t('prof.extra', { n: s.extraHours })}` : ''}`}
-        />
-        <Stat label={t('prof.wages')} value={formatINR(s.wages)} />
-        <Stat label={t('prof.advances')} value={formatINR(s.advances)} tone="text-amber-700" />
-        <Stat label={t('prof.payments')} value={formatINR(s.payments)} />
-        <div className="col-span-2 rounded-2xl bg-slate-900 p-4 text-white">
-          <p className="text-sm text-slate-300">{t('prof.balance')}</p>
-          <p className={`mt-1 text-3xl font-bold ${s.balance < 0 ? 'text-red-300' : ''}`}>
-            {s.balance < 0 ? t('money.extra', { amt: formatINR(-s.balance) }) : formatINR(s.balance)}
-          </p>
-          <p className="mt-1 text-xs text-slate-400">{t('prof.formula')}</p>
-        </div>
+        <h1 className="text-[19px] font-black tracking-tight text-slate-900">
+          {t('prof.title')}
+        </h1>
+
+        <div className="w-8" />
       </div>
 
-      {/* Attendance history grouped by date */}
-      <Card>
-        <h2 className="flex items-center gap-2 border-b border-slate-100 px-4 py-3 font-bold text-slate-900">
-          <CalendarDays className="size-5 text-slate-400" /> {t('prof.history')}
-        </h2>
-        {history.length === 0 ? (
-          <EmptyState title={t('prof.noHistory')} />
-        ) : (
-          <>
-            <ul className="divide-y divide-slate-100">
+      <div className="flex-1 px-4 space-y-3.5">
+        <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+          <div className="flex items-start gap-3.5">
+            <Avatar name={labour.name} className="size-13 text-base" />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-[18px] font-bold text-slate-900 leading-tight">{labour.name}</h2>
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                <span>{labour.id}</span>
+                <StatusBadge status={labour.status} />
+              </div>
+              {labour.mobile ? (
+                <a href={`tel:${labour.mobile}`} className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-lg bg-green-50 px-2.5 text-xs font-bold text-green-700">
+                  <Phone className="size-3.5" /> +91 {labour.mobile}
+                </a>
+              ) : (
+                <p className="mt-1 text-xs text-slate-400">{t('lab.noMobile')}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="mt-3.5 flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3">
+            <span className="text-[16.5px] font-bold text-slate-600">{t('prof.dailyWageLbl')}</span>
+            <span className="text-[23px] font-black text-slate-900">{formatINR(labour.dailyWage)}</span>
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setEditOpen(true)}
+              className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white text-[15px] font-bold text-slate-800 hover:bg-slate-50 transition active:scale-98"
+            >
+              <Pencil className="size-3.5" /> {t('common.edit')}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate(`/hisab/${labour.id}`, { from: 'profile' })}
+              className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#16a34a] text-[15px] font-bold text-white shadow-sm hover:bg-[#15803d] transition active:scale-98"
+            >
+              <IndianRupee className="size-3.5" /> {t('prof.ledger')}
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <div className="rounded-2xl border border-slate-100 bg-white p-3.5 text-center shadow-sm">
+            <span className="text-sm text-slate-500 font-semibold block">{t('prof.daysWorked')}</span>
+            <span className="text-xl font-black text-slate-900">{s.daysWorked}</span>
+          </div>
+          <div className="rounded-2xl border border-slate-100 bg-white p-3.5 text-center shadow-sm">
+            <span className="text-sm text-slate-500 font-semibold block">{t('prof.totalWages')}</span>
+            <span className="text-xl font-black text-[#16a34a]">{formatINR(s.wages)}</span>
+          </div>
+        </div>
+
+        {/* History */}
+        <div className="rounded-2xl border border-slate-100 bg-white p-3.5 shadow-sm">
+          <h3 className="text-[16px] font-bold text-slate-900 mb-2 flex items-center gap-1.5">
+            <CalendarDays className="size-4 text-slate-400" /> {t('prof.history')}
+          </h3>
+          {visibleHistory.length === 0 ? (
+            <p className="py-4 text-center text-xs text-slate-400">{t('prof.noHistory')}</p>
+          ) : (
+            <ul className="divide-y divide-slate-100 text-[13px]">
               {visibleHistory.map((h) => (
-                <li key={h.date} className="px-4 py-3.5">
-                  {/* 20 November ........ ₹1,100 */}
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="font-semibold text-slate-900">{dayMonth(h.date)}</p>
-                      <p className="text-xs text-slate-500">{dayName(h.date)} · {formatDate(h.date)}</p>
-                    </div>
-                    <span className={`shrink-0 whitespace-nowrap text-[16px] font-bold ${h.rec.status === 'A' ? 'text-red-600' : 'text-slate-900'}`}>{formatINR(h.earned)}</span>
+                <li key={h.date} className="py-2.5 flex items-center justify-between">
+                  <span>{formatDate(h.date)}</span>
+                  <div className="flex items-center gap-2">
+                    <DayBadge entry={h.rec} className="text-[13px]!" />
+                    <span className="font-bold text-slate-800">{formatINR(h.earned)}</span>
                   </div>
-                  {/* Full Day + 3 hrs */}
-                  <div className="mt-2">
-                    <DayBadge entry={h.rec} />
-                  </div>
-                  {correctionsByDate[h.date]?.map((c) => (
-                    <p key={c.id} className="mt-2 flex items-start gap-1.5 text-xs text-blue-700">
-                      <PenLine className="mt-0.5 size-3 shrink-0" />
-                      <span>{t('att.corrected')}: {entryText(c.from)} → {entryText(c.to)} · {c.reason}</span>
-                    </p>
-                  ))}
                 </li>
               ))}
             </ul>
-            {history.length > PAGE && (
-              <div className="border-t border-slate-100 p-3 text-center">
-                <Button variant="ghost" onClick={() => setShowAll((v) => !v)}>
-                  {showAll ? t('prof.showLess') : t('prof.showAll', { n: history.length })}
-                </Button>
-              </div>
-            )}
-          </>
-        )}
-      </Card>
+          )}
+        </div>
 
-      <Card>
-        <h2 className="flex items-center gap-2 border-b border-slate-100 px-4 py-3 font-bold text-slate-900">
-          <IndianRupee className="size-5 text-slate-400" /> {t('prof.payHistory')}
-        </h2>
-        <TransactionList txns={txns} labourById={labourById} showName={false} onDelete={removeTxn} />
-      </Card>
-
-      {/* Less-used actions at the bottom */}
-      <div className="grid grid-cols-2 gap-3 pt-1 [&>button]:px-3">
-        <Button variant="secondary" icon={labour.status === 'active' ? UserX : UserCheck} onClick={toggleStatus}>
-          {t(labour.status === 'active' ? 'lab.deactivate' : 'lab.activate')}
-        </Button>
-        <Button variant="dangerOutline" icon={Trash2} onClick={remove}>{t('common.delete')}</Button>
+        <div className="flex gap-2.5 pt-2">
+          <button
+            type="button"
+            onClick={toggleStatus}
+            className="flex-1 h-13 rounded-xl border border-slate-200 text-[15.5px] font-bold text-slate-700 hover:bg-slate-50 transition active:scale-98"
+          >
+            {labour.status === 'active' ? t('lab.deactivate') : t('lab.activate')}
+          </button>
+          <button
+            type="button"
+            onClick={remove}
+            className="flex-1 h-13 rounded-xl border border-red-200 text-[15.5px] font-bold text-red-600 hover:bg-red-50 transition active:scale-98"
+          >
+            {t('lab.deleteWorker')}
+          </button>
+        </div>
       </div>
 
       <LabourForm open={editOpen} onClose={() => setEditOpen(false)} labour={labour} />
-    </div>
-  )
-}
-
-function Stat({ label, value, hint, tone = 'text-slate-900' }) {
-  return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4">
-      <p className="text-sm text-slate-500">{label}</p>
-      <p className={`money-fit mt-1 font-bold ${tone}`}>{value}</p>
-      {hint && <p className="mt-0.5 text-xs text-slate-500">{hint}</p>}
     </div>
   )
 }

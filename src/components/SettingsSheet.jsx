@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { RotateCcw, Eraser, Download, Upload, LogOut, KeyRound } from 'lucide-react'
+import { Download, Upload, LogOut, KeyRound } from 'lucide-react'
 import ChangePasswordForm from './ChangePasswordForm'
 import { useAuth } from '../context/AuthContext'
 import Modal from './Modal'
@@ -16,7 +16,7 @@ import { formatDateTime, todayISO } from '../utils/dateUtils'
 const LAST_BACKUP_KEY = 'sahil-contractor:last-backup'
 
 export default function SettingsSheet({ open, onClose }) {
-  const { data, updateHoursPerDay, restoreData, resetDemoData, clearAllData } = useData()
+  const { data, updateHoursPerDay, restoreData } = useData()
   const { t } = useLang()
   const { user, logout } = useAuth()
   const confirm = useConfirm()
@@ -94,44 +94,18 @@ export default function SettingsSheet({ open, onClose }) {
     onClose()
   }
 
-  const onReset = async () => {
-    if (!(await confirm({ title: t('set.reset'), message: t('set.resetMsg'), confirmText: t('set.resetYes'), danger: true }))) return
-    if (!(await resetDemoData())) return
-    toast.success(t('set.resetDone'))
-    onClose()
-  }
-
-  const onClear = async () => {
-    if (!(await confirm({ title: t('set.clear'), message: t('set.clearMsg'), confirmText: t('set.clearYes'), danger: true }))) return
-    if (!(await clearAllData())) return
-    toast.success(t('set.clearDone'))
-    onClose()
-  }
-
   return (
     <Modal open={open} onClose={onClose} title={t('set.title')}>
-      <div className="space-y-7">
-        <section className="rounded-2xl bg-slate-50 p-4">
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="truncate font-semibold text-slate-900">{user.name} {t('auth.roleContractor')}</p>
-              <p className="truncate text-xs text-slate-500">{user.email}</p>
-            </div>
-            <Button variant="dangerOutline" size="sm" icon={LogOut} onClick={logout}>{t('auth.logout')}</Button>
-          </div>
-          <Button variant="secondary" size="sm" icon={KeyRound} className="mt-3 w-full" onClick={() => setPasswordOpen(true)}>
-            {t('pw.title')}
-          </Button>
-          <ChangePasswordForm open={passwordOpen} onClose={() => setPasswordOpen(false)} />
-        </section>
-
-        <section>
-          <h3 className="mb-2 text-sm font-bold text-slate-700">{t('set.language')}</h3>
+      <div className="space-y-6">
+        {/* 1. Language Option: Hindi, English, Punjabi */}
+        <section className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
+          <h3 className="mb-2.5 text-base font-bold text-slate-800">{t('set.language')}</h3>
           <LanguageSwitch />
         </section>
 
-        <section>
-          <h3 className="text-sm font-bold text-slate-700">{t('set.hours')}</h3>
+        {/* 2. Working Hours */}
+        <section className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
+          <h3 className="text-base font-bold text-slate-800">{t('set.hours')}</h3>
           <p className="mb-3 mt-0.5 text-xs leading-relaxed text-slate-500">{t('set.hoursHint')}</p>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Stepper value={hours} min={1} max={24} label={t('set.hours')} t={t} onChange={setHours} />
@@ -141,10 +115,11 @@ export default function SettingsSheet({ open, onClose }) {
           </div>
         </section>
 
-        <section className="rounded-2xl bg-green-50 p-4">
-          <h3 className="text-sm font-bold text-slate-800">{t('set.backup')}</h3>
+        {/* 3. Backup */}
+        <section className="rounded-2xl bg-green-50/80 p-4 border border-green-100">
+          <h3 className="text-base font-bold text-slate-800">{t('set.backup')}</h3>
           <p className="mb-3 mt-0.5 text-xs text-slate-600">{t('set.backupHint')}</p>
-          <div className="grid gap-3">
+          <div className="grid gap-2.5">
             <Button icon={Download} onClick={onDownload}>{t('set.download')}</Button>
             <Button variant="secondary" icon={Upload} onClick={() => fileRef.current?.click()}>{t('set.restore')}</Button>
             <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={onPickFile} data-testid="restore-input" />
@@ -152,13 +127,19 @@ export default function SettingsSheet({ open, onClose }) {
           {lastBackup && <p className="mt-2 text-xs text-slate-500">{t('set.lastBackup', { date: lastBackup })}</p>}
         </section>
 
-        <section>
-          <h3 className="text-sm font-bold text-slate-700">{t('set.data')}</h3>
-          <p className="mb-3 mt-0.5 text-xs text-slate-500">{t('set.dataHint')}</p>
-          <div className="grid gap-3">
-            <Button variant="secondary" icon={RotateCcw} onClick={onReset}>{t('set.reset')}</Button>
-            <Button variant="dangerOutline" icon={Eraser} onClick={onClear}>{t('set.clear')}</Button>
+        {/* 4. Contractor Profile Card (Logout & Change Password) at the bottom */}
+        <section className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="truncate font-bold text-slate-900">{user.name} {t('auth.roleContractor')}</p>
+              <p className="truncate text-xs text-slate-500">{user.email}</p>
+            </div>
+            <Button variant="dangerOutline" size="sm" icon={LogOut} onClick={logout}>{t('auth.logout')}</Button>
           </div>
+          <Button variant="secondary" size="sm" icon={KeyRound} className="mt-3 w-full" onClick={() => setPasswordOpen(true)}>
+            {t('pw.title')}
+          </Button>
+          <ChangePasswordForm open={passwordOpen} onClose={() => setPasswordOpen(false)} />
         </section>
       </div>
     </Modal>

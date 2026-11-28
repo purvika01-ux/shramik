@@ -125,11 +125,22 @@ export function DataProvider({ children }) {
 
       // ---------- Attendance ----------
       /** entries: { 'L-001': { status, extraHours?, hours? } | null } – null removes the entry */
-      saveAttendance: (date, entries, reason = '') =>
+      saveAttendance: (dateOrObj, entriesArg, reason = '') =>
         run(() => {
+          let date = dateOrObj
+          let entries = entriesArg
+          let r = reason
+          if (dateOrObj && typeof dateOrObj === 'object' && dateOrObj.date) {
+            date = dateOrObj.date
+            entries = dateOrObj.entries || {}
+            r = dateOrObj.reason || ''
+          }
           const byId = {}
-          for (const [code, entry] of Object.entries(entries)) byId[mongoId(code)] = entry
-          return api.post('/attendance', { date, entries: byId, reason })
+          for (const [code, entry] of Object.entries(entries || {})) {
+            const mId = mongoId(code)
+            if (mId) byId[mId] = entry
+          }
+          return api.post('/attendance', { date, entries: byId, reason: r })
         }),
 
       // ---------- Advances & Payments ----------

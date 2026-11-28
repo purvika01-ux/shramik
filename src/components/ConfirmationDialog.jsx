@@ -57,23 +57,28 @@ export default function ConfirmationDialog({ open, title, message, confirmText, 
       onClose={onCancel}
       title={title || t('confirm.title')}
       size="sm"
-      stackFooter
+      centered
       footer={
         <>
-          <Button variant="secondary" size="lg" className="flex-1" onClick={onCancel}>
+          <Button variant="secondary" className="h-auto min-h-12 min-w-0 flex-1 basis-0 whitespace-normal! px-3 py-2.5 text-center text-[16px]" onClick={onCancel}>
             {cancelText || t('common.cancel')}
           </Button>
-          <Button variant={danger ? 'danger' : 'primary'} size="lg" className="flex-1" onClick={onConfirm} autoFocus>
+          <Button
+            variant={danger ? 'danger' : 'primary'}
+            className="h-auto min-h-12 min-w-0 flex-1 basis-0 whitespace-normal! px-3 py-2.5 text-center text-[16px]"
+            onClick={onConfirm}
+            autoFocus
+          >
             {confirmText || t('confirm.yes')}
           </Button>
         </>
       }
     >
-      <div className="flex gap-3.5">
+      <div className="flex items-start gap-3.5">
         <div className={`grid size-11 shrink-0 place-items-center rounded-full ${danger ? 'bg-red-50 text-red-600' : 'bg-amber-50 text-amber-600'}`}>
           <AlertTriangle className="size-5" />
         </div>
-        <div className="min-w-0 pt-2 text-[15px] leading-relaxed text-slate-700">{message}</div>
+        <div className="min-w-0 pt-1 text-[15px] leading-relaxed text-slate-700">{message}</div>
       </div>
     </Modal>
   )

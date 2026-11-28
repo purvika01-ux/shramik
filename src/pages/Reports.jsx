@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Download, Printer, FileText, Loader2, ReceiptText } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, ChevronDown, CheckCircle2, FileText, Loader2, Printer, ReceiptText, Users, Calendar } from 'lucide-react'
+import MobileStatusBar from '../components/MobileStatusBar'
 import { useAuth } from '../context/AuthContext'
 import { downloadSalarySlip } from '../utils/salarySlip'
 import api, { errorMessage } from '../api/axios'
-import { BalanceText, Button, Card, DayBadge, EmptyState, Field, Input, PageHeader, Select } from '../components/ui'
-import { TypeBadge } from '../components/TransactionList'
 import { useData } from '../context/DataContext'
 import { useLang } from '../i18n/LanguageContext'
 import { TRANSLATIONS } from '../i18n/translations'
@@ -13,14 +12,46 @@ import { attendanceHistory, describeEntry, sortTxnsDesc } from '../utils/calcula
 import { formatINR, formatINRPlain } from '../utils/currency'
 import { currentMonthKey, formatDate, monthLabel, monthRange, todayISO } from '../utils/dateUtils'
 
-/** English text for the PDF (built-in PDF fonts cannot draw Hindi/Punjabi letters) */
 const enT = (key, vars) => {
   let s = TRANSLATIONS.en[key] ?? key
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, v)
   return s
 }
 
-export default function Reports() {
+/** Report Clipboard Illustration matching Screen 8 of reference image */
+function ReportReadyGraphic({ t }) {
+  return (
+    <div className="flex flex-col items-center justify-center pt-8 pb-2">
+      <div className="relative">
+        <svg className="h-28 w-24" viewBox="0 0 80 96" fill="none">
+          {/* Paper sheet */}
+          <rect x="6" y="8" width="68" height="84" rx="8" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="2.5" />
+          {/* Lines on sheet */}
+          <rect x="16" y="24" width="48" height="4" rx="2" fill="#94a3b8" />
+          <rect x="16" y="34" width="36" height="3" rx="1.5" fill="#cbd5e1" />
+          <rect x="16" y="42" width="48" height="3" rx="1.5" fill="#cbd5e1" />
+          <rect x="16" y="50" width="28" height="3" rx="1.5" fill="#cbd5e1" />
+          <rect x="16" y="58" width="44" height="3" rx="1.5" fill="#cbd5e1" />
+          {/* Top binder clip */}
+          <rect x="28" y="4" width="24" height="8" rx="2" fill="#64748b" />
+        </svg>
+
+        {/* Green Checkmark Badge */}
+        <div className="absolute -bottom-1 -right-2 flex size-8 items-center justify-center rounded-full bg-[#16a34a] text-white shadow-md ring-4 ring-white">
+          <CheckCircle2 className="size-5" strokeWidth={3} />
+        </div>
+      </div>
+      <p className="mt-3.5 text-[15.5px] font-bold text-slate-700">
+        {t('rep.ready')}
+      </p>
+    </div>
+  )
+}
+
+/**
+ * Reports Screen - Exactly matches Screen 8 of reference image
+ */
+export default function Reports({ navigate }) {
   const { data, labourById } = useData()
   const { t, monthName } = useLang()
   const toast = useToast()
@@ -29,7 +60,24 @@ export default function Reports() {
   const [labourId, setLabourId] = useState('all')
   const range = monthRange(month)
 
-  // Monthly totals are calculated by the server: GET /api/reports/monthly
+  // Generate 24 previous months list so contractor can easily select past months
+  const availableMonths = useMemo(() => {
+    const list = []
+    const [currY, currM] = currentMonthKey().split('-').map(Number)
+    for (let i = 0; i < 24; i++) {
+      let m = currM - i
+      let y = currY
+      while (m <= 0) {
+        m += 12
+        y -= 1
+      }
+      const key = `${y}-${String(m).padStart(2, '0')}`
+      list.push({ key, label: monthName(key) })
+    }
+    return list
+  }, [monthName])
+  const monthIndex = availableMonths.findIndex((m) => m.key === month)
+
   const [report, setReport] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -57,13 +105,11 @@ export default function Reports() {
   const singleDays = useMemo(() => (single ? attendanceHistory(data, labourId, range) : []), [data, labourId, single, range.from, range.to])
   const singleTxns = useMemo(
     () => (single ? sortTxnsDesc(data.transactions.filter((x) => x.labourId === labourId && x.date >= range.from && x.date <= range.to)) : []),
-    [data.transactions, labourId, single, range.from, range.to],
+    [data.transactions, labourId, single, range.from, range.to]
   )
-  const title = `${single ? single.name : t('rep.all')} – ${monthName(month)}`
 
-  // PDF uses English (built-in PDF fonts cannot draw Hindi/Punjabi letters)
   const downloadPdf = async () => {
-    if (!report?.rows.length) return toast.error(t('rep.nothing'))
+    if (!report?.rows.length) return toast.error(t('rep.nothing') || 'No report data found to export')
     try {
       const [{ jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')])
       const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
@@ -74,9 +120,9 @@ export default function Reports() {
       doc.setTextColor(90)
       doc.text(`Monthly Report: ${pdfTitle}`, 14, 22)
       doc.text(
-        `Generated on ${formatDate(todayISO())}   |   Full day = daily wage, Half day = 50%, Hourly rate = daily wage / ${data.settings.hoursPerDay} hrs (extra hours paid at this rate)`,
+        `Generated on ${formatDate(todayISO())} | Extra hours paid at hourly rate`,
         14,
-        28,
+        28
       )
       const tt = report.totals
       const money = [7, 8, 9, 10, 11]
@@ -84,8 +130,18 @@ export default function Reports() {
         startY: 34,
         head: [['ID', 'Name', 'Full Day', 'Half Day', 'By Hours', 'Absent', 'Extra Hrs', 'Prev. Balance', 'Wages', 'Advances', 'Payments', 'Balance Due']],
         body: report.rows.map((r) => [
-          r.labour.id, r.labour.name, r.full, r.half, r.hourly, r.absent, r.extraHours,
-          formatINRPlain(r.opening), formatINRPlain(r.wages), formatINRPlain(r.advances), formatINRPlain(r.payments), formatINRPlain(r.closing),
+          r.labour.id,
+          r.labour.name,
+          r.full,
+          r.half,
+          r.hourly,
+          r.absent,
+          r.extraHours,
+          formatINRPlain(r.opening),
+          formatINRPlain(r.wages),
+          formatINRPlain(r.advances),
+          formatINRPlain(r.payments),
+          formatINRPlain(r.closing),
         ]),
         foot: [['', 'TOTAL', tt.full, tt.half, tt.hourly, tt.absent, tt.extraHours, formatINRPlain(tt.opening), formatINRPlain(tt.wages), formatINRPlain(tt.advances), formatINRPlain(tt.payments), formatINRPlain(tt.closing)]],
         styles: { fontSize: 9 },
@@ -93,202 +149,190 @@ export default function Reports() {
         footStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold' },
         columnStyles: Object.fromEntries(money.map((i) => [i, { halign: 'right' }])),
       })
-      if (single && singleDays.length) {
-        autoTable(doc, {
-          startY: doc.lastAutoTable.finalY + 8,
-          head: [['Date', 'Attendance', 'Earned']],
-          body: [...singleDays].reverse().map((d) => [formatDate(d.date), describeEntry(d.rec, enT), formatINRPlain(d.earned)]),
-          styles: { fontSize: 9 },
-          headStyles: { fillColor: [22, 163, 74] },
-        })
-      }
-      if (single && singleTxns.length) {
-        autoTable(doc, {
-          startY: doc.lastAutoTable.finalY + 8,
-          head: [['Date', 'Type', 'Method', 'Remarks', 'Amount']],
-          body: singleTxns.map((x) => [formatDate(x.date), x.type === 'advance' ? 'Advance' : 'Payment', x.method || '-', x.remarks || '-', formatINRPlain(x.amount)]),
-          styles: { fontSize: 9 },
-          headStyles: { fillColor: [217, 119, 6] },
-        })
-      }
-      doc.setFontSize(8)
-      doc.setTextColor(120)
-      doc.text('Balance Due = Previous Balance + Wages - Advances - Payments', 14, doc.internal.pageSize.getHeight() - 8)
       const file = `Report-${single ? single.id : 'All'}-${month}.pdf`
       doc.save(file)
-      toast.success(t('rep.pdfDone', { file }))
+      toast.success(t('rep.pdfDone', { file }) || `Downloaded ${file}`)
     } catch (err) {
       console.error(err)
-      toast.error(t('rep.pdfFail'))
+      toast.error(t('rep.pdfFail') || 'Failed to generate PDF')
     }
   }
 
-  // One-page salary slip for the selected labourer and month
   const downloadSlip = async () => {
-    if (!single) return toast.error(t('rep.slipPick'))
+    if (!single) return toast.error(t('rep.slipPick') || 'Please pick a specific labourer to download salary slip')
     const row = report?.rows[0]
-    if (!row) return toast.error(t('rep.nothing'))
+    if (!row) return toast.error(t('rep.nothing') || 'No report data for this labourer')
     try {
-      const file = await downloadSalarySlip({ labour: single, row, month, contractorName: user.name, hoursPerDay: data.settings.hoursPerDay })
-      toast.success(t('rep.pdfDone', { file }))
+      const file = await downloadSalarySlip({ labour: single, row, month, contractorName: user.name, hoursPerDay: data.settings?.hoursPerDay || 8 })
+      toast.success(t('rep.pdfDone', { file }) || `Downloaded ${file}`)
     } catch (err) {
       console.error(err)
-      toast.error(t('rep.pdfFail'))
+      toast.error(t('rep.pdfFail') || 'Failed to generate salary slip')
     }
   }
 
-  const tt = report?.totals
+  const tt = report?.totals || { full: 0, half: 0, absent: 0, extraHours: 0 }
 
   return (
-    <div>
-      <div className="print:hidden">
-        <PageHeader title={t('nav.reports')} subtitle={t('rep.subtitle')} />
-        <Card className="mb-4 grid gap-4 p-4 sm:grid-cols-2">
-          <Field label={t('rep.month')}>
-            <Input type="month" value={month} max={currentMonthKey()} onChange={(e) => e.target.value && setMonth(e.target.value)} />
-          </Field>
-          <Field label={t('rep.labourer')}>
-            <Select value={labourId} onChange={(e) => setLabourId(e.target.value)}>
-              <option value="all">{t('rep.all')}</option>
-              {[...data.labourers].sort((a, b) => a.name.localeCompare(b.name)).map((l) => (
-                <option key={l.id} value={l.id}>{l.name} ({l.id})</option>
-              ))}
-            </Select>
-          </Field>
-        </Card>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <Button size="lg" icon={Download} onClick={downloadPdf} className="col-span-2 h-16 text-lg sm:col-span-1 sm:h-auto">{t('rep.pdf')}</Button>
-          <Button size="tile" variant="secondary" icon={Printer} onClick={() => window.print()}>{t('rep.print')}</Button>
-          <Button size="tile" variant="greenOutline" icon={ReceiptText} onClick={downloadSlip} disabled={loading}>{t('rep.slip')}</Button>
-        </div>
-        <p className="mb-5 mt-2 text-xs text-slate-500">{t('rep.pdfNote')}</p>
+    <div className="mx-auto flex min-h-[100svh] w-full max-w-md flex-col bg-[#f8faf9] text-slate-900 shadow-xl sm:my-4 sm:min-h-[844px] sm:rounded-[36px] sm:border sm:border-slate-200 overflow-hidden relative pb-10">
+      {/* Top Status Bar */}
+      <MobileStatusBar />
+
+      {/* Header: Back (<) | Reports */}
+      <div className="flex items-center justify-between px-5 pt-1 pb-2">
+        <button
+          type="button"
+          onClick={() => navigate('/dashboard')}
+          className="-ml-2 flex size-10 items-center justify-center rounded-full text-slate-800 transition active:scale-95 hover:bg-slate-100"
+          aria-label={t('common.back')}
+        >
+          <ChevronLeft className="size-6" strokeWidth={2.5} />
+        </button>
+
+        <h1 className="text-[20px] font-black tracking-tight text-slate-900">
+          {t('nav.reports') || 'Reports'}
+        </h1>
+
+        <div className="w-8" />
       </div>
 
-      <div className="space-y-4">
-        <div className="hidden print:block">
-          <h1 className="text-xl font-bold">{t('app.name')} – {t('app.subtitle')}</h1>
-          <p className="text-sm text-slate-600">{title} · {formatDate(todayISO())}</p>
-        </div>
-        <h2 className="text-lg font-bold text-slate-900 print:hidden">{title}</h2>
-
-        {loading || error || !report ? (
-          <Card className="grid place-items-center p-10 text-sm">
-            {error ? <p className="text-red-600">{error}</p> : <Loader2 className="size-7 animate-spin text-green-600" aria-label="Loading" />}
-          </Card>
-        ) : (
-        <>
-        <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
-          <Count label={t('rep.present')} value={tt.full} cls="bg-green-50 text-green-700" />
-          <Count label={t('rep.half')} value={tt.half} cls="bg-orange-50 text-orange-600" />
-          <Count label={t('rep.hourly')} value={tt.hourly} cls="bg-blue-50 text-blue-700" />
-          <Count label={t('rep.absent')} value={tt.absent} cls="bg-red-50 text-red-600" />
-        </div>
-        {tt.extraHours > 0 && (
-          <div className="rounded-2xl bg-green-50 px-4 py-3.5 text-center ring-1 ring-green-100">
-            <p className="text-[15px] font-medium text-slate-700">{t('rep.extra')}</p>
-            <p className="text-2xl font-extrabold text-green-800">{t('common.hrs', { n: tt.extraHours })}</p>
-          </div>
-        )}
-        <Card className="divide-y divide-slate-100">
-          <Line label={t('rep.prev')} value={formatINR(tt.opening)} />
-          <Line label={`+ ${t('rep.wages')}`} value={formatINR(tt.wages)} cls="text-green-700" />
-          <Line label={`− ${t('rep.advances')}`} value={formatINR(tt.advances)} cls="text-amber-700" />
-          <Line label={`− ${t('rep.payments')}`} value={formatINR(tt.payments)} />
-          <Line label={`= ${t('rep.due')}`} value={<BalanceText value={tt.closing} />} big />
-        </Card>
-
-        {/* Per labourer */}
-        {report.rows.length === 0 ? (
-          <Card><EmptyState icon={FileText} title={t('rep.none')} message={t('rep.noneMsg')} /></Card>
-        ) : labourId === 'all' ? (
-          <Card>
-            <ul className="divide-y divide-slate-100">
-              {report.rows.map((r) => (
-                <li key={r.labour.id} className="px-4 py-3.5 print:break-inside-avoid">
-                  {/* Name ........ balance due */}
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="min-w-0 truncate text-[16px] font-semibold text-slate-900">{r.labour.name}</p>
-                    <p className="shrink-0 whitespace-nowrap text-[16px] font-bold"><BalanceText value={r.closing} /></p>
-                  </div>
-                  {/* Day counts */}
-                  <div className="mt-2 flex flex-wrap gap-1.5 text-xs font-bold">
-                    <span className="whitespace-nowrap rounded-md bg-green-50 px-2 py-1 text-green-700">{t('rep.present')}: {r.full}</span>
-                    {r.half > 0 && <span className="whitespace-nowrap rounded-md bg-yellow-50 px-2 py-1 text-yellow-800">{t('rep.half')}: {r.half}</span>}
-                    {r.hourly > 0 && <span className="whitespace-nowrap rounded-md bg-blue-50 px-2 py-1 text-blue-700">{t('rep.hourly')}: {r.hourly}</span>}
-                    {r.absent > 0 && <span className="whitespace-nowrap rounded-md bg-red-50 px-2 py-1 text-red-600">{t('rep.absent')}: {r.absent}</span>}
-                    {r.extraHours > 0 && <span className="whitespace-nowrap rounded-md bg-slate-100 px-2 py-1 text-slate-700">+{t('common.hrs', { n: r.extraHours })}</span>}
-                  </div>
-                  {/* Money in 3 equal columns */}
-                  <div className="mt-2.5 grid grid-cols-3 gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-500">
-                    <span className="min-w-0 truncate">{t('rep.wages')}<b className="block truncate text-sm text-slate-800">{formatINR(r.wages)}</b></span>
-                    <span className="min-w-0 truncate">{t('rep.advances')}<b className="block truncate text-sm text-amber-700">{formatINR(r.advances)}</b></span>
-                    <span className="min-w-0 truncate">{t('rep.payments')}<b className="block truncate text-sm text-slate-800">{formatINR(r.payments)}</b></span>
-                  </div>
-                </li>
+      {/* Main Content shifted downward to reduce empty bottom gap */}
+      <div className="flex-1 px-4 pt-6 space-y-5">
+        {/* Month selector: arrows step one month, the dropdown jumps to any of the last 24 months */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => monthIndex < availableMonths.length - 1 && setMonth(availableMonths[monthIndex + 1].key)}
+            disabled={monthIndex >= availableMonths.length - 1}
+            className="flex size-13 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-700 shadow-sm shadow-slate-100 transition active:scale-95 hover:bg-slate-50 disabled:opacity-40"
+            aria-label={t('rep.prevMonth')}
+            title={t('rep.prevMonth')}
+          >
+            <ChevronLeft className="size-5.5" strokeWidth={2.5} />
+          </button>
+          <div className="relative flex h-13 min-w-0 flex-1 items-center rounded-2xl border border-slate-200 bg-white px-4 shadow-sm shadow-slate-100 transition hover:bg-slate-50">
+            <Calendar className="size-5 text-slate-500 mr-2.5 shrink-0" />
+            <select
+              value={month}
+              onChange={(e) => setMonth(e.target.value)}
+              className="h-full w-full min-w-0 bg-transparent text-[16.5px] font-extrabold text-slate-900 outline-none cursor-pointer appearance-none pr-7"
+              aria-label={t('rep.month')}
+            >
+              {availableMonths.map((m) => (
+                <option key={m.key} value={m.key}>
+                  {m.label}
+                </option>
               ))}
-            </ul>
-          </Card>
-        ) : (
-          <div className="grid gap-4 lg:grid-cols-2 print:grid-cols-2">
-            <Card className="print:break-inside-avoid">
-              <h3 className="border-b border-slate-100 px-4 py-3 font-bold text-slate-900">{t('rep.dayWise')}</h3>
-              {singleDays.length === 0 ? (
-                <EmptyState title={t('prof.noHistory')} />
-              ) : (
-                <ul className="divide-y divide-slate-100 text-sm">
-                  {singleDays.map((d) => (
-                    <li key={d.date} className="flex items-center justify-between gap-3 px-4 py-3">
-                      <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
-                        <span className="whitespace-nowrap">{formatDate(d.date)}</span>
-                        <DayBadge entry={d.rec} />
-                      </span>
-                      <span className="shrink-0 whitespace-nowrap font-semibold">{formatINR(d.earned)}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-            <Card className="print:break-inside-avoid">
-              <h3 className="border-b border-slate-100 px-4 py-3 font-bold text-slate-900">{t('rep.txns')}</h3>
-              {singleTxns.length === 0 ? (
-                <EmptyState title={t('tx.none')} />
-              ) : (
-                <ul className="divide-y divide-slate-100 text-sm">
-                  {singleTxns.map((x) => (
-                    <li key={x.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
-                      <span className="flex flex-wrap items-center gap-2">
-                        {formatDate(x.date)} <TypeBadge type={x.type} />
-                      </span>
-                      <span className="font-semibold">{formatINR(x.amount)}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
+            </select>
+            <ChevronDown className="size-5 text-slate-400 absolute right-3.5 pointer-events-none" />
           </div>
+          <button
+            type="button"
+            onClick={() => monthIndex > 0 && setMonth(availableMonths[monthIndex - 1].key)}
+            disabled={monthIndex <= 0}
+            className="flex size-13 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-700 shadow-sm shadow-slate-100 transition active:scale-95 hover:bg-slate-50 disabled:opacity-40"
+            aria-label={t('rep.nextMonth')}
+            title={t('rep.nextMonth')}
+          >
+            <ChevronRight className="size-5.5" strokeWidth={2.5} />
+          </button>
+        </div>
+
+        {/* Labourer filter selector with increased font size */}
+        <div className="relative">
+          <select
+            value={labourId}
+            onChange={(e) => setLabourId(e.target.value)}
+            className="h-13 w-full rounded-2xl border border-slate-200 bg-white px-4 text-[17px] font-bold text-slate-800 outline-none shadow-sm shadow-slate-100 cursor-pointer appearance-none pr-9"
+          >
+            <option value="all">{t('rep.allSummary')}</option>
+            {[...data.labourers].sort((a, b) => a.name.localeCompare(b.name)).map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.name} ({l.id})
+              </option>
+            ))}
+          </select>
+          <ChevronDown className="size-5 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+        </div>
+
+        {loading ? (
+          <div className="flex h-64 items-center justify-center">
+            <Loader2 className="size-8 animate-spin text-[#16a34a]" />
+          </div>
+        ) : error ? (
+          <div className="p-4 text-center text-sm text-red-600 bg-red-50 rounded-xl">{error}</div>
+        ) : (
+          <>
+            {/* 3 Summary Cards in a row: Full Day | Half Day | Absent */}
+            <div className="grid grid-cols-3 gap-3 text-center">
+              {/* Full Day */}
+              <div className="rounded-2xl bg-[#e8f7ee] p-4 shadow-sm shadow-green-100/50">
+                <span className="block text-[24px] font-black text-[#16a34a]">
+                  {tt.full}
+                </span>
+                <span className="text-[13px] font-bold text-slate-600">
+                  {t('rep.present') || 'Full Day'}
+                </span>
+              </div>
+
+              {/* Half Day */}
+              <div className="rounded-2xl bg-[#fff4e8] p-4 shadow-sm shadow-orange-100/50">
+                <span className="block text-[24px] font-black text-amber-600">
+                  {tt.half}
+                </span>
+                <span className="text-[13px] font-bold text-slate-600">
+                  {t('rep.half') || 'Half Day'}
+                </span>
+              </div>
+
+              {/* Absent */}
+              <div className="rounded-2xl bg-[#fee2e2] p-4 shadow-sm shadow-red-100/50">
+                <span className="block text-[24px] font-black text-[#ef4444]">
+                  {tt.absent}
+                </span>
+                <span className="text-[13px] font-bold text-slate-600">
+                  {t('rep.absent') || 'Absent'}
+                </span>
+              </div>
+            </div>
+
+            {/* Extra Hours Banner Card */}
+            <div className="rounded-2xl bg-[#e8f7ee] p-5 text-center shadow-sm shadow-green-100/40">
+              <span className="text-[14px] font-semibold text-slate-600 block">
+                {t('rep.extra') || 'Extra Hours'}
+              </span>
+              <span className="text-[24px] font-black text-[#16a34a] mt-0.5 block">
+                {t('common.hrs', { n: tt.extraHours || 0 })}
+              </span>
+            </div>
+
+            {/* Download PDF Pill Button */}
+            <button
+              type="button"
+              onClick={downloadPdf}
+              className="flex h-13.5 w-full items-center justify-center gap-2 rounded-full bg-[#16a34a] text-[16.5px] font-bold text-white shadow-md shadow-green-700/20 transition-transform active:scale-[0.98] hover:bg-[#15803d]"
+            >
+              <Download className="size-5" />
+              <span>{t('rep.pdf') || 'Download PDF'}</span>
+            </button>
+
+            {/* Additional Slip button for single labourer */}
+            {single && (
+              <button
+                type="button"
+                onClick={downloadSlip}
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-full border-2 border-[#16a34a] bg-white text-[15px] font-bold text-[#16a34a] shadow-sm transition hover:bg-green-50 active:scale-98"
+              >
+                <ReceiptText className="size-4.5" />
+                <span>{t('rep.slip') || 'Download Salary Slip'}</span>
+              </button>
+            )}
+
+            {/* Graphic Illustration at bottom */}
+            <ReportReadyGraphic t={t} />
+          </>
         )}
-        </>
-        )}
-        <p className="px-1 text-xs text-slate-500">{t('rep.formula')}</p>
       </div>
-    </div>
-  )
-}
-
-function Count({ label, value, cls }) {
-  return (
-    <div className={`rounded-2xl px-1 py-4 ${cls}`}>
-      <p className="text-3xl font-extrabold">{value}</p>
-      <p className="text-[13px] font-semibold">{label}</p>
-    </div>
-  )
-}
-
-function Line({ label, value, cls = 'text-slate-900', big }) {
-  return (
-    <div className={`flex items-center justify-between px-4 ${big ? 'py-4' : 'py-3'}`}>
-      <span className={`text-slate-600 ${big ? 'font-bold text-slate-900' : 'text-[15px]'}`}>{label}</span>
-      <span className={`font-bold ${big ? 'text-xl' : 'text-[16px]'} ${cls}`}>{value}</span>
     </div>
   )
 }

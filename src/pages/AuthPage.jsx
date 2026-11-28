@@ -1,46 +1,73 @@
 import { useState } from 'react'
-import { ArrowLeft, CheckCircle2, Lock, Mail, MailCheck, Phone, User, UserPlus } from 'lucide-react'
+import { ChevronLeft, Lock, Mail, MailCheck, Phone, User, UserPlus } from 'lucide-react'
 import { WorkerLogo, Skyline } from '../components/Illustrations'
-import { LanguageSwitch } from '../components/Header'
-import { Button, Input, PasswordInput } from '../components/ui'
+import MobileStatusBar from '../components/MobileStatusBar'
+import { PasswordInput } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useLang } from '../i18n/LanguageContext'
 import api, { errorMessage } from '../api/axios'
 
 const MOBILE_RE = /^[6-9]\d{9}$/
 
-/** Same frame for every login-related screen: ← back, language, logo, title … city drawing at the bottom */
+/**
+ * Mobile-first Frame for Auth screens:
+ * - Top notification bar spacing preserved
+ * - Logo and brand slightly bigger with increased font sizes
+ * - Content shifted downwards to eliminate excessive bottom gap
+ * - Mint skyline illustration grounding the bottom
+ */
 function AuthLayout({ onBack, title, subtitle, children }) {
   const { t } = useLang()
   return (
-    <div className="flex min-h-[100svh] flex-col bg-gradient-to-b from-white to-green-50/60">
-      <div className="mx-auto flex w-full max-w-sm flex-1 flex-col px-5 pt-3">
-        <div className="flex items-center justify-between gap-3">
+    <div className="mx-auto flex min-h-[100svh] w-full max-w-md flex-col justify-between bg-white text-slate-900 shadow-xl sm:my-4 sm:min-h-[844px] sm:rounded-[36px] sm:border sm:border-slate-200 overflow-hidden relative">
+      {/* Top Notification Bar Space */}
+      <MobileStatusBar />
+
+      {/* Main container */}
+      <div className="flex flex-1 flex-col px-6 pt-2 pb-2">
+        {/* Top bar with back button */}
+        <div className="flex items-center">
           <button
             type="button"
             onClick={onBack}
-            className="-ml-2 grid size-12 place-items-center rounded-xl text-slate-800 hover:bg-slate-100"
+            className="-ml-2 flex size-11 items-center justify-center rounded-full text-slate-800 transition-colors hover:bg-slate-100 active:scale-95"
             aria-label={t('common.back')}
-            title={t('common.back')}
           >
-            <ArrowLeft className="size-6" />
+            <ChevronLeft className="size-6" strokeWidth={2.5} />
           </button>
-          <LanguageSwitch compact />
         </div>
 
-        <div className="mt-2 flex flex-col items-center text-center">
+        {/* Centered Logo with bigger icon and increased font size */}
+        <div className="mt-3 flex flex-col items-center text-center">
           <WorkerLogo className="size-16" />
-          <p className="mt-1 text-[28px] font-extrabold leading-tight tracking-tight text-green-700">{t('app.name')}</p>
-          <p className="text-sm font-medium text-slate-600">{t('app.subtitle')}</p>
+          <h2 className="mt-2 text-[28px] font-extrabold tracking-tight text-[#15803d] leading-tight">
+            Shramik<span className="text-[#16a34a]">Khata</span>
+          </h2>
+          <p className="mt-0.5 text-[15px] font-semibold text-slate-600">
+            {t('app.subtitle')}
+          </p>
         </div>
 
-        <h1 className="mt-8 text-[28px] font-extrabold leading-tight tracking-tight text-slate-900">{title}</h1>
-        <p className="mt-1 text-base text-slate-600">{subtitle}</p>
+        {/* Title & Subtitle shifted slightly below */}
+        <div className="mt-7 text-left">
+          <h1 className="text-[27px] font-extrabold tracking-tight text-slate-900 leading-tight">
+            {title}
+          </h1>
+          <p className="mt-1 text-[15px] font-medium text-slate-500">
+            {subtitle}
+          </p>
+        </div>
 
-        {children}
+        {/* Form and action elements */}
+        <div className="mt-6 flex-1">
+          {children}
+        </div>
       </div>
 
-      <Skyline className="mt-8 h-24 opacity-90" />
+      {/* Skyline watermark graphic at bottom */}
+      <div className="pointer-events-none relative w-full pt-3">
+        <Skyline className="h-24 w-full opacity-60" />
+      </div>
     </div>
   )
 }
@@ -48,15 +75,14 @@ function AuthLayout({ onBack, title, subtitle, children }) {
 function ErrorText({ children }) {
   if (!children) return null
   return (
-    <p className="rounded-xl bg-red-50 px-3.5 py-2.5 text-[15px] text-red-700" role="alert">
+    <p className="rounded-xl bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-600" role="alert">
       {children}
     </p>
   )
 }
 
 /**
- * Login and Register (contractors can register; admin only logs in)
- * mode: 'login' | 'register'   goTo: 'home' | 'login' | 'register' | 'forgot-password'
+ * Login and Register Pages (matching Screen 2 and Screen 3 in reference image)
  */
 export default function AuthPage({ mode, goTo }) {
   const { login, register } = useAuth()
@@ -68,7 +94,6 @@ export default function AuthPage({ mode, goTo }) {
   const isRegister = mode === 'register'
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
-  // Mobile box: digits only, at most 10
   const setMobile = (e) => setForm((f) => ({ ...f, mobile: e.target.value.replace(/\D/g, '').slice(0, 10) }))
 
   const switchMode = () => {
@@ -80,9 +105,9 @@ export default function AuthPage({ mode, goTo }) {
     e.preventDefault()
     setError('')
     if (isRegister && !form.name.trim()) return setError(t('auth.err.name'))
-    if (!form.email.trim()) return setError(t('auth.err.required'))
+    if (!form.email.trim()) return setError(t('fp.err.email'))
     if (isRegister && !MOBILE_RE.test(form.mobile)) return setError(t('auth.err.mobile'))
-    if (!form.password) return setError(t('auth.err.required'))
+    if (!form.password) return setError(t('auth.err.pwd'))
     if (isRegister && form.password.length < 6) return setError(t('auth.err.password'))
 
     setLoading(true)
@@ -98,42 +123,81 @@ export default function AuthPage({ mode, goTo }) {
   return (
     <AuthLayout
       onBack={() => goTo('home')}
-      title={t(isRegister ? 'auth.createTitle' : 'auth.welcome')}
-      subtitle={t(isRegister ? 'auth.registerAs' : 'auth.loginContinue')}
+      title={isRegister ? t('auth.createTitle') : t('auth.welcome')}
+      subtitle={isRegister ? t('auth.registerAs') : t('auth.loginContinue')}
     >
-      <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
+      <form onSubmit={submit} className="space-y-4" noValidate>
         {isRegister && (
-          <Input icon={User} value={form.name} onChange={set('name')} autoComplete="name" placeholder={t('auth.fullName')} aria-label={t('auth.fullName')} />
+          <div className="relative">
+            <User className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={form.name}
+              onChange={set('name')}
+              autoComplete="name"
+              placeholder={t('auth.fullName')}
+              className="h-13 w-full rounded-xl border border-slate-200 bg-white pl-12 pr-4 text-[15.5px] text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-[#16a34a] focus:ring-2 focus:ring-green-500/20"
+            />
+          </div>
         )}
-        <Input icon={Mail} type="email" inputMode="email" value={form.email} onChange={set('email')} autoComplete="email" placeholder={t('auth.emailAddress')} aria-label={t('auth.emailAddress')} />
-        {isRegister && (
-          <Input
-            icon={Phone}
-            type="tel"
-            inputMode="numeric"
-            value={form.mobile}
-            onChange={setMobile}
-            autoComplete="tel-national"
-            placeholder={t('auth.mobile')}
-            aria-label={t('auth.mobile')}
+
+        {/* Email */}
+        <div className="relative">
+          <Mail className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-slate-400" />
+          <input
+            type="email"
+            inputMode="email"
+            value={form.email}
+            onChange={set('email')}
+            autoComplete="email"
+            placeholder={t('auth.emailAddress')}
+            className="h-13 w-full rounded-xl border border-slate-200 bg-white pl-12 pr-4 text-[15.5px] text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-[#16a34a] focus:ring-2 focus:ring-green-500/20"
           />
+        </div>
+
+        {/* Mobile Number */}
+        {isRegister && (
+          <div className="relative">
+            <Phone className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-slate-400" />
+            <input
+              type="tel"
+              inputMode="numeric"
+              value={form.mobile}
+              onChange={setMobile}
+              autoComplete="tel-national"
+              placeholder={t('auth.mobile')}
+              className="h-13 w-full rounded-xl border border-slate-200 bg-white pl-12 pr-4 text-[15.5px] text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-[#16a34a] focus:ring-2 focus:ring-green-500/20"
+            />
+          </div>
         )}
+
+        {/* Password */}
         <PasswordInput
           icon={Lock}
           value={form.password}
           onChange={set('password')}
           autoComplete={isRegister ? 'new-password' : 'current-password'}
           placeholder={t('auth.password')}
-          aria-label={t('auth.password')}
+          className="h-13 text-[15.5px] border-slate-200 focus:border-[#16a34a]"
         />
 
+        {/* Remember me & Forgot Password (Login screen only) */}
         {!isRegister && (
-          <div className="flex items-center justify-between gap-2">
-            <label className="-ml-1 flex h-11 cursor-pointer items-center gap-2.5 px-1 text-[15px] text-slate-700">
-              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="size-5 accent-green-600" />
-              {t('auth.remember')}
+          <div className="flex items-center justify-between pt-1 text-[14.5px]">
+            <label className="flex cursor-pointer items-center gap-2.5 select-none text-slate-700">
+              <input
+                type="checkbox"
+                checked={remember}
+                onChange={(e) => setRemember(e.target.checked)}
+                className="size-4.5 rounded border-slate-300 accent-[#16a34a]"
+              />
+              <span className="font-semibold text-slate-800">{t('auth.remember')}</span>
             </label>
-            <button type="button" onClick={() => goTo('forgot-password')} className="-mr-1 h-11 px-1 text-[15px] font-semibold text-green-700 hover:underline">
+            <button
+              type="button"
+              onClick={() => goTo('forgot-password')}
+              className="font-bold text-[#16a34a] hover:underline"
+            >
               {t('auth.forgot')}
             </button>
           </div>
@@ -141,27 +205,47 @@ export default function AuthPage({ mode, goTo }) {
 
         <ErrorText>{error}</ErrorText>
 
-        <Button type="submit" size="lg" className="w-full" disabled={loading}>
-          {loading ? t('auth.wait') : t(isRegister ? 'auth.register' : 'auth.login')}
-        </Button>
+        {/* Submit Button */}
+        <button
+          type="submit"
+          disabled={loading}
+          className="mt-3 flex h-13 w-full items-center justify-center rounded-full bg-[#16a34a] text-[16.5px] font-bold text-white shadow-md shadow-green-700/20 transition-transform active:scale-[0.98] hover:bg-[#15803d] disabled:opacity-60"
+        >
+          {loading ? t('auth.wait') : isRegister ? t('auth.register') : t('auth.login')}
+        </button>
       </form>
 
+      {/* Footer Switch Links */}
       {isRegister ? (
-        <p className="mt-5 text-center text-[15px] text-slate-700">
+        <p className="mt-6 text-center text-[15px] font-medium text-slate-600">
           {t('auth.haveAccount')}{' '}
-          <button type="button" onClick={switchMode} className="inline-flex h-10 items-center font-bold text-green-700 hover:underline">
+          <button
+            type="button"
+            onClick={switchMode}
+            className="font-bold text-[#16a34a] hover:underline ml-1"
+          >
             {t('auth.login')}
           </button>
         </p>
       ) : (
-        <>
-          <div className="my-5 flex items-center gap-3 text-sm text-slate-500">
-            <span className="h-px flex-1 bg-slate-300" /> {t('common.or')} <span className="h-px flex-1 bg-slate-300" />
+        <div className="mt-5">
+          <div className="my-5 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+            <div className="h-px bg-slate-200" />
+            <span className="text-center text-sm font-bold text-slate-400 uppercase">
+              {t('common.or')}
+            </span>
+            <div className="h-px bg-slate-200" />
           </div>
-          <Button size="lg" variant="outline" className="w-full" icon={UserPlus} onClick={switchMode}>
-            {t('auth.createNew')}
-          </Button>
-        </>
+
+          <button
+            type="button"
+            onClick={switchMode}
+            className="flex h-13 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white text-[15.5px] font-bold text-slate-800 transition active:scale-[0.98] hover:bg-slate-50"
+          >
+            <UserPlus className="size-5 text-slate-700" />
+            <span>{t('auth.createNew')}</span>
+          </button>
+        </div>
       )}
     </AuthLayout>
   )
@@ -191,47 +275,75 @@ export function ForgotPassword({ goTo }) {
   }
 
   return (
-    <AuthLayout onBack={() => goTo('login')} title={t('fp.title')} subtitle={t('fp.hint')}>
+    <AuthLayout
+      onBack={() => goTo('login')}
+      title={t('fp.title')}
+      subtitle={t('fp.hint')}
+    >
       {sent ? (
-        <div className="mt-6 space-y-5">
-          <div className="flex gap-3 rounded-2xl bg-green-50 p-4 text-[15px] text-green-900 ring-1 ring-green-100" role="status">
+        <div className="mt-4 space-y-4">
+          <div className="flex gap-3 rounded-2xl bg-green-50 p-4 text-[14.5px] text-green-900 ring-1 ring-green-100" role="status">
             <MailCheck className="size-6 shrink-0 text-green-600" />
             <p>{t('fp.sent')}</p>
           </div>
-          <Button size="lg" className="w-full" onClick={() => goTo('login')}>{t('fp.back')}</Button>
+          <button
+            type="button"
+            className="flex h-13 w-full items-center justify-center rounded-full bg-[#16a34a] text-[16px] font-bold text-white hover:bg-[#15803d]"
+            onClick={() => goTo('login')}
+          >
+            {t('fp.back')}
+          </button>
         </div>
       ) : (
-        <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
-          <Input icon={Mail} type="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder={t('auth.emailAddress')} aria-label={t('auth.emailAddress')} />
+        <form onSubmit={submit} className="mt-4 space-y-4" noValidate>
+          <div className="relative">
+            <Mail className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-slate-400" />
+            <input
+              type="email"
+              inputMode="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
+              placeholder={t('auth.emailAddress')}
+              className="h-13 w-full rounded-xl border border-slate-200 bg-white pl-12 pr-4 text-[15.5px] text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-[#16a34a] focus:ring-2 focus:ring-green-500/20"
+            />
+          </div>
           <ErrorText>{error}</ErrorText>
-          <Button type="submit" size="lg" className="w-full" disabled={loading}>
+          <button
+            type="submit"
+            disabled={loading}
+            className="flex h-13 w-full items-center justify-center rounded-full bg-[#16a34a] text-[16px] font-bold text-white hover:bg-[#15803d] disabled:opacity-60"
+          >
             {loading ? t('auth.wait') : t('fp.send')}
-          </Button>
-          <Button size="lg" variant="ghost" className="w-full text-green-800" onClick={() => goTo('login')}>{t('fp.back')}</Button>
+          </button>
+          <button
+            type="button"
+            className="w-full text-center text-[15px] font-bold text-[#16a34a] hover:underline pt-2"
+            onClick={() => goTo('login')}
+          >
+            {t('fp.back')}
+          </button>
         </form>
       )}
     </AuthLayout>
   )
 }
 
-/** Step 2: the link from the email opens this screen to set a new password */
+/** Step 2: enter the new password from the email link */
 export function ResetPassword({ token, goTo }) {
   const { t } = useLang()
-  const [form, setForm] = useState({ password: '', confirm: '' })
+  const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
 
-  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
-
   const submit = async (e) => {
     e.preventDefault()
     setError('')
-    if (form.password.length < 6) return setError(t('auth.err.password'))
-    if (form.password !== form.confirm) return setError(t('pw.err.match'))
+    if (password.length < 6) return setError(t('auth.err.password'))
     setLoading(true)
     try {
-      await api.post('/auth/reset-password', { token, password: form.password })
+      await api.post('/auth/reset-password', { token, password })
       setDone(true)
     } catch (err) {
       setError(errorMessage(err))
@@ -241,28 +353,42 @@ export function ResetPassword({ token, goTo }) {
   }
 
   return (
-    <AuthLayout onBack={() => goTo('login')} title={t('rp.title')} subtitle={t('rp.hint')}>
-      {!token ? (
-        <div className="mt-6 space-y-4">
-          <ErrorText>{t('rp.invalid')}</ErrorText>
-          <Button size="lg" className="w-full" onClick={() => goTo('forgot-password')}>{t('fp.send')}</Button>
-        </div>
-      ) : done ? (
-        <div className="mt-6 space-y-5">
-          <div className="flex gap-3 rounded-2xl bg-green-50 p-4 text-[15px] text-green-900 ring-1 ring-green-100" role="status">
-            <CheckCircle2 className="size-6 shrink-0 text-green-600" />
-            <p>{t('rp.done')}</p>
-          </div>
-          <Button size="lg" className="w-full" onClick={() => goTo('login')}>{t('auth.login')}</Button>
+    <AuthLayout
+      onBack={() => goTo('login')}
+      title={t('rp.title')}
+      subtitle={t('rp.hint')}
+    >
+      {done ? (
+        <div className="mt-4 space-y-4">
+          <p className="rounded-xl bg-green-50 p-4 text-[14.5px] text-green-900 ring-1 ring-green-100">
+            {t('rp.done')}
+          </p>
+          <button
+            type="button"
+            className="flex h-13 w-full items-center justify-center rounded-full bg-[#16a34a] text-[16px] font-bold text-white hover:bg-[#15803d]"
+            onClick={() => goTo('login')}
+          >
+            {t('auth.login')}
+          </button>
         </div>
       ) : (
-        <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
-          <PasswordInput icon={Lock} value={form.password} onChange={set('password')} autoComplete="new-password" placeholder={t('rp.new')} aria-label={t('rp.new')} />
-          <PasswordInput icon={Lock} value={form.confirm} onChange={set('confirm')} autoComplete="new-password" placeholder={t('rp.confirm')} aria-label={t('rp.confirm')} />
+        <form onSubmit={submit} className="mt-4 space-y-4" noValidate>
+          <PasswordInput
+            icon={Lock}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="new-password"
+            placeholder={t('rp.new')}
+            className="h-13 text-[15.5px]"
+          />
           <ErrorText>{error}</ErrorText>
-          <Button type="submit" size="lg" className="w-full" disabled={loading}>
+          <button
+            type="submit"
+            disabled={loading}
+            className="flex h-13 w-full items-center justify-center rounded-full bg-[#16a34a] text-[16px] font-bold text-white hover:bg-[#15803d] disabled:opacity-60"
+          >
             {loading ? t('auth.wait') : t('rp.save')}
-          </Button>
+          </button>
         </form>
       )}
     </AuthLayout>

@@ -3,6 +3,13 @@ import { LANGUAGES, TRANSLATIONS } from './translations'
 import { parseISODate } from '../utils/dateUtils'
 
 const LANG_KEY = 'sahil-contractor:lang'
+
+const OWN_NAMES = {
+  pa: {
+    months: ['ਜਨਵਰੀ', 'ਫ਼ਰਵਰੀ', 'ਮਾਰਚ', 'ਅਪ੍ਰੈਲ', 'ਮਈ', 'ਜੂਨ', 'ਜੁਲਾਈ', 'ਅਗਸਤ', 'ਸਤੰਬਰ', 'ਅਕਤੂਬਰ', 'ਨਵੰਬਰ', 'ਦਸੰਬਰ'],
+    days: ['ਐਤਵਾਰ', 'ਸੋਮਵਾਰ', 'ਮੰਗਲਵਾਰ', 'ਬੁੱਧਵਾਰ', 'ਵੀਰਵਾਰ', 'ਸ਼ੁੱਕਰਵਾਰ', 'ਸ਼ਨੀਵਾਰ'],
+  },
+}
 const LanguageContext = createContext(null)
 
 function initialLang() {
@@ -44,16 +51,26 @@ export function LanguageProvider({ children }) {
 
   const value = useMemo(() => {
     const fmt = (iso, opts) => new Intl.DateTimeFormat(locale, opts).format(parseISODate(iso))
+    // Some browsers have no Punjabi date data (they print "2026 M11"), so use our own names there
+    const own = OWN_NAMES[lang]
     return {
       lang,
       setLang,
       t,
       /** "Thursday" in the chosen language */
-      dayName: (iso) => fmt(iso, { weekday: 'long' }),
+      dayName: (iso) => (own ? own.days[parseISODate(iso).getDay()] : fmt(iso, { weekday: 'long' })),
       /** "5 November" in the chosen language */
-      dayMonth: (iso) => fmt(iso, { day: 'numeric', month: 'long' }),
+      dayMonth: (iso) => {
+        if (!own) return fmt(iso, { day: 'numeric', month: 'long' })
+        const d = parseISODate(iso)
+        return `${d.getDate()} ${own.months[d.getMonth()]}`
+      },
       /** "2026-11" -> "November 2026" in the chosen language */
-      monthName: (mk) => fmt(`${mk}-01`, { month: 'long', year: 'numeric' }),
+      monthName: (mk) => {
+        if (!own) return fmt(`${mk}-01`, { month: 'long', year: 'numeric' })
+        const [y, m] = mk.split('-').map(Number)
+        return `${own.months[m - 1]} ${y}`
+      },
     }
   }, [lang, setLang, t, locale])
 
