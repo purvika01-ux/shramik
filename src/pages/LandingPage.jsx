@@ -47,11 +47,14 @@ export default function LandingPage({ goTo }) {
         </div>
 
         {/* Enhanced high-resolution labour illustration without dots */}
-        <div className="relative mt-auto -mx-6 flex w-[calc(100%+3rem)] items-end justify-center pt-2 overflow-hidden">
+        <div className="relative -mx-6 mt-2 min-h-[220px] flex-1 overflow-hidden">
           <img
-            src="/landing-labours.png"
-            alt="Construction labour workforce"
-            className="w-full object-cover object-bottom max-h-[320px] select-none pointer-events-none"
+            src="/landing-hero.webp"
+            alt="Contractor with a clipboard talking to a worker at a building site"
+            width="1086"
+            height="1448"
+            className="absolute inset-0 h-full w-full select-none object-cover object-[50%_37%]"
+            draggable="false"
           />
         </div>
       </div>
