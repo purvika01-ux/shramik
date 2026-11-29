@@ -4,6 +4,7 @@ import DashboardCard from '../components/DashboardCard'
 import ChangePasswordForm from '../components/ChangePasswordForm'
 import MobileStatusBar from '../components/MobileStatusBar'
 import { WorkerLogo } from '../components/Illustrations'
+import { Brand } from '../components/Sidebar'
 import { LanguageSwitch } from '../components/Header'
 import { Button, Card, EmptyState, StatusBadge } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
@@ -99,9 +100,9 @@ export default function AdminDashboard() {
         {/* Computer: space at the top like on phones, then name, language, change password and logout in one row */}
         <MobileStatusBar className="hidden md:block" />
         <div className="mx-auto hidden max-w-5xl items-center gap-3 px-8 pb-3 md:flex">
-          <div className="flex min-w-0 flex-1 items-center gap-2">
-            <WorkerLogo className="size-10 shrink-0" />
-            <p className="whitespace-nowrap text-[21px] font-extrabold leading-tight text-green-700">{t('app.name')}</p>
+          {/* Same logo, name and "Digital Labour Register" line as the contractor sidebar */}
+          <div className="min-w-0 flex-1">
+            <Brand />
           </div>
           <LanguageSwitch compact large />
           <Button variant="secondary" size="smLarge" icon={KeyRound} onClick={() => setPasswordOpen(true)}>{t('pw.title')}</Button>
