@@ -65,7 +65,7 @@ Open `server\.env` and set your own `JWT_SECRET` and `ADMIN_PASSWORD`. Then crea
 npm --prefix server run create-admin
 ```
 
-Optional: add demo contractors (up to 12 in total) so the admin page has data. They log in with `SEED_PASSWORD` from `server\.env` (default `demo123`):
+Optional: add demo contractors (up to 12 in total) so the admin page has data. They log in with `SEED_PASSWORD` from `server\.env`, so set a strong one there first (at least 8 characters):
 
 ```powershell
 npm --prefix server run seed-contractors

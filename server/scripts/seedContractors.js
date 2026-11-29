@@ -1,7 +1,7 @@
 // Adds demo contractor accounts (with a few labourers each) so the admin page has data to show.
 // Tops the register up to 12 contractors in total – existing accounts are never changed.
 // Run: npm run seed-contractors
-// Every demo contractor logs in with SEED_PASSWORD from .env (default: demo123)
+// Every demo contractor logs in with SEED_PASSWORD from .env (must be set, at least 8 characters)
 require('dotenv').config({ quiet: true })
 const mongoose = require('mongoose')
 const bcrypt = require('bcryptjs')
@@ -34,7 +34,10 @@ const pad = (n) => String(n).padStart(3, '0')
 
 async function seed() {
   await mongoose.connect(process.env.MONGO_URI)
-  const password = await bcrypt.hash(process.env.SEED_PASSWORD || 'demo123', 10)
+  // No weak built-in default: browsers warn about common passwords like "demo123"
+  const plain = process.env.SEED_PASSWORD || ''
+  if (plain.length < 8) throw new Error('Set SEED_PASSWORD in server/.env (at least 8 characters) before seeding')
+  const password = await bcrypt.hash(plain, 10)
 
   let count = await User.countDocuments({ role: 'contractor' })
   let added = 0
