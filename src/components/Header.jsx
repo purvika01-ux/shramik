@@ -3,7 +3,7 @@ import { useLang } from '../i18n/LanguageContext'
 import { LANGUAGES } from '../i18n/translations'
 
 /** EN | हि | ਪੰ – one tap to switch language */
-export function LanguageSwitch({ compact = false }) {
+export function LanguageSwitch({ compact = false, large = false }) {
   const { lang, setLang } = useLang()
   return (
     <div className="flex rounded-xl bg-slate-100 p-1" role="radiogroup" aria-label="Language / भाषा / ਭਾਸ਼ਾ">
@@ -15,7 +15,7 @@ export function LanguageSwitch({ compact = false }) {
           aria-checked={lang === l.code}
           title={l.label}
           onClick={() => setLang(l.code)}
-          className={`flex-1 rounded-lg font-bold transition-colors ${compact ? 'h-9 min-w-9 px-1.5 text-sm' : 'h-10 text-sm'} ${
+          className={`flex-1 rounded-lg font-bold transition-colors ${compact ? (large ? 'h-10 min-w-10 px-2 text-base' : 'h-9 min-w-9 px-1.5 text-sm') : 'h-10 text-sm'} ${
             lang === l.code ? 'bg-white text-green-700 shadow-sm' : 'text-slate-500'
           }`}
         >

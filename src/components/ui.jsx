@@ -20,6 +20,7 @@ const BTN_VARIANTS = {
 }
 const BTN_SIZES = {
   sm: 'h-10 px-3.5 text-sm',
+  smLarge: 'h-11 px-4 text-base',
   md: 'h-12 px-4 text-[15px]',
   lg: 'h-14 px-5 text-[17px]',
 }

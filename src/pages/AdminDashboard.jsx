@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { Briefcase, HardHat, KeyRound, Loader2, LogOut, UserCheck, UserX, Users } from 'lucide-react'
 import DashboardCard from '../components/DashboardCard'
 import ChangePasswordForm from '../components/ChangePasswordForm'
-import { Brand } from '../components/Sidebar'
+import MobileStatusBar from '../components/MobileStatusBar'
+import { WorkerLogo } from '../components/Illustrations'
 import { LanguageSwitch } from '../components/Header'
-import { Button, Card, EmptyState, PageHeader, StatusBadge } from '../components/ui'
+import { Button, Card, EmptyState, StatusBadge } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useLang } from '../i18n/LanguageContext'
 import { useToast } from '../components/Toast'
@@ -42,6 +43,11 @@ export default function AdminDashboard() {
       .finally(() => setLoading(false))
   }, [])
 
+  const confirmLogout = async () => {
+    const ok = await confirm({ title: t('auth.logout'), message: t('auth.logoutMsg'), confirmText: t('auth.logout'), danger: true })
+    if (ok) logout()
+  }
+
   const toggle = async (c) => {
     const activate = !c.isActive
     const ok = await confirm({
@@ -63,20 +69,57 @@ export default function AdminDashboard() {
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 md:px-8">
-          <div className="min-w-0 flex-1">
-            <Brand compact />
+        {/* Phone: space for the notification bar, then name + Change Password and Logout icons */}
+        <div className="md:hidden">
+          <MobileStatusBar />
+          <div className="flex items-center gap-1 px-4 pb-3">
+            <div className="flex min-w-0 flex-1 items-center gap-1.5">
+              <WorkerLogo className="size-9 shrink-0" />
+              <p className="whitespace-nowrap text-[22px] font-extrabold leading-tight text-green-700">{t('app.name')}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPasswordOpen(true)}
+              className="grid size-11 shrink-0 place-items-center rounded-xl text-slate-700 active:bg-slate-100"
+              aria-label={t('pw.title')}
+            >
+              <KeyRound className="size-5" />
+            </button>
+            <button
+              type="button"
+              onClick={confirmLogout}
+              className="grid size-11 shrink-0 place-items-center rounded-xl text-red-600 active:bg-red-50"
+              aria-label={t('auth.logout')}
+            >
+              <LogOut className="size-5" />
+            </button>
           </div>
-          <LanguageSwitch compact />
-          <Button variant="secondary" size="sm" icon={KeyRound} onClick={() => setPasswordOpen(true)} aria-label={t('pw.title')} title={t('pw.title')}>
-            <span className="hidden sm:inline">{t('pw.title')}</span>
-          </Button>
-          <Button variant="secondary" size="sm" icon={LogOut} onClick={logout}>{t('auth.logout')}</Button>
+        </div>
+
+        {/* Computer: space at the top like on phones, then name, language, change password and logout in one row */}
+        <MobileStatusBar className="hidden md:block" />
+        <div className="mx-auto hidden max-w-5xl items-center gap-3 px-8 pb-3 md:flex">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <WorkerLogo className="size-10 shrink-0" />
+            <p className="whitespace-nowrap text-[21px] font-extrabold leading-tight text-green-700">{t('app.name')}</p>
+          </div>
+          <LanguageSwitch compact large />
+          <Button variant="secondary" size="smLarge" icon={KeyRound} onClick={() => setPasswordOpen(true)}>{t('pw.title')}</Button>
+          <Button variant="secondary" size="smLarge" icon={LogOut} onClick={confirmLogout}>{t('auth.logout')}</Button>
         </div>
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-6 md:px-8">
-        <PageHeader title={t('admin.title')} subtitle={t('admin.subtitle', { name: user.name })} />
+        {/* "Admin" with the admin's email below. On phones the language buttons sit on the right of it. */}
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 md:text-[28px]">{t('admin.heading')}</h1>
+            <p className="mt-1 truncate text-[15px] text-slate-500 md:text-sm">{user.email}</p>
+          </div>
+          <div className="shrink-0 self-start md:hidden">
+            <LanguageSwitch compact />
+          </div>
+        </div>
 
         {!loading && !error && (
           <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -97,8 +140,8 @@ export default function AdminDashboard() {
           ) : (
             <ul className="divide-y divide-slate-100">
               {contractors.map((c) => (
-                <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
-                  <div className="min-w-0">
+                <li key={c.id} className="flex items-center gap-3 px-4 py-3.5">
+                  <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-2 font-semibold text-slate-900">
                       <span className="truncate">{c.name}</span>
                       <StatusBadge status={c.isActive ? 'active' : 'inactive'} />
@@ -111,7 +154,7 @@ export default function AdminDashboard() {
                       {t('admin.labourers', { n: c.labourers })} · {t('admin.joined', { date: formatDate(new Date(c.createdAt).toLocaleDateString('en-CA')) })}
                     </p>
                   </div>
-                  <Button size="sm" variant={c.isActive ? 'dangerOutline' : 'primary'} onClick={() => toggle(c)}>
+                  <Button size="sm" className="shrink-0" variant={c.isActive ? 'dangerOutline' : 'primary'} onClick={() => toggle(c)}>
                     {t(c.isActive ? 'lab.deactivate' : 'lab.activate')}
                   </Button>
                 </li>
