@@ -5,6 +5,7 @@ import { LanguageProvider, useLang } from './i18n/LanguageContext'
 import { ToastProvider } from './components/Toast'
 import { ConfirmProvider } from './components/ConfirmationDialog'
 import SettingsSheet from './components/SettingsSheet'
+import Sidebar from './components/Sidebar'
 import Dashboard from './pages/Dashboard'
 import Labour from './pages/Labour'
 import Attendance from './pages/Attendance'
@@ -32,8 +33,10 @@ function Shell() {
   const openSettings = () => setSettingsOpen(true)
 
   return (
-    <div className="min-h-screen bg-slate-100/70 sm:py-6 flex items-center justify-center">
-      <div className="w-full">
+    <div className="min-h-screen bg-slate-100/70 sm:py-6 flex items-center justify-center lg:block lg:bg-[#f1f5f9] lg:py-0 print:block print:bg-white print:py-0">
+      {/* Laptop / desktop: fixed left menu (hidden on phones, which keep their own screens) */}
+      <Sidebar current={route.page} onNavigate={navigate} onOpenSettings={openSettings} />
+      <div className="w-full lg:pl-72 print:pl-0">
         {/* key gives each section / labourer a fresh page state */}
         <Page
           key={`${route.page}/${route.id || ''}`}

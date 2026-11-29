@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ChevronLeft, Pencil, Phone, Trash2, UserCheck, UserX, IndianRupee, CalendarDays, PenLine } from 'lucide-react'
-import { Avatar, Button, Card, DayBadge, EmptyState, StatusBadge } from './ui'
+import { Avatar, Button, Card, DayBadge, DESKTOP_FRAME, DesktopHeader, EmptyState, StatusBadge } from './ui'
 import TransactionList from './TransactionList'
 import LabourForm from './LabourForm'
 import MobileStatusBar from './MobileStatusBar'
@@ -79,10 +79,12 @@ export default function LabourProfile({ labourId, navigate }) {
   const visibleHistory = showAll ? history : history.slice(0, PAGE)
 
   return (
-    <div className="mx-auto flex min-h-[100svh] w-full max-w-md flex-col bg-[#f8faf9] text-slate-900 shadow-xl sm:my-4 sm:min-h-[844px] sm:rounded-[36px] sm:border sm:border-slate-200 overflow-hidden relative pb-10">
-      <MobileStatusBar />
+    <div className={`mx-auto flex min-h-[100svh] w-full max-w-md flex-col bg-[#f8faf9] text-slate-900 shadow-xl sm:my-4 sm:min-h-[844px] sm:rounded-[36px] sm:border sm:border-slate-200 overflow-hidden relative pb-10 ${DESKTOP_FRAME}`}>
+      <MobileStatusBar className="lg:hidden" />
 
-      <div className="flex items-center justify-between px-5 pt-1 pb-2">
+      <DesktopHeader title={labour.name} subtitle={t('prof.title')} onBack={() => navigate('/labour')} backLabel={t('prof.back')} />
+
+      <div className="flex items-center justify-between px-5 pt-1 pb-2 lg:hidden">
         <button
           type="button"
           onClick={() => navigate('/labour')}
@@ -99,8 +101,8 @@ export default function LabourProfile({ labourId, navigate }) {
         <div className="w-8" />
       </div>
 
-      <div className="flex-1 px-4 space-y-3.5">
-        <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+      <div className="flex-1 px-4 space-y-3.5 lg:grid lg:grid-cols-[400px_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_1fr] lg:content-start lg:items-start lg:gap-6 lg:space-y-0 lg:px-0">
+        <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm lg:p-6">
           <div className="flex items-start gap-3.5">
             <Avatar name={labour.name} className="size-13 text-base" />
             <div className="min-w-0 flex-1">
@@ -142,26 +144,26 @@ export default function LabourProfile({ labourId, navigate }) {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5">
-          <div className="rounded-2xl border border-slate-100 bg-white p-3.5 text-center shadow-sm">
+        <div className="grid grid-cols-2 gap-2.5 lg:col-start-1">
+          <div className="rounded-2xl border border-slate-100 bg-white p-3.5 text-center shadow-sm lg:p-5">
             <span className="text-sm text-slate-500 font-semibold block">{t('prof.daysWorked')}</span>
             <span className="text-xl font-black text-slate-900">{s.daysWorked}</span>
           </div>
-          <div className="rounded-2xl border border-slate-100 bg-white p-3.5 text-center shadow-sm">
+          <div className="rounded-2xl border border-slate-100 bg-white p-3.5 text-center shadow-sm lg:p-5">
             <span className="text-sm text-slate-500 font-semibold block">{t('prof.totalWages')}</span>
             <span className="text-xl font-black text-[#16a34a]">{formatINR(s.wages)}</span>
           </div>
         </div>
 
         {/* History */}
-        <div className="rounded-2xl border border-slate-100 bg-white p-3.5 shadow-sm">
-          <h3 className="text-[16px] font-bold text-slate-900 mb-2 flex items-center gap-1.5">
+        <div className="rounded-2xl border border-slate-100 bg-white p-3.5 shadow-sm lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:p-6">
+          <h3 className="text-[16px] font-bold text-slate-900 mb-2 flex items-center gap-1.5 lg:text-[18px]">
             <CalendarDays className="size-4 text-slate-400" /> {t('prof.history')}
           </h3>
           {visibleHistory.length === 0 ? (
             <p className="py-4 text-center text-xs text-slate-400">{t('prof.noHistory')}</p>
           ) : (
-            <ul className="divide-y divide-slate-100 text-[13px]">
+            <ul className="divide-y divide-slate-100 text-[13px] lg:text-[15px]">
               {visibleHistory.map((h) => (
                 <li key={h.date} className="py-2.5 flex items-center justify-between">
                   <span>{formatDate(h.date)}</span>
@@ -175,7 +177,7 @@ export default function LabourProfile({ labourId, navigate }) {
           )}
         </div>
 
-        <div className="flex gap-2.5 pt-2">
+        <div className="flex gap-2.5 pt-2 lg:col-start-1 lg:pt-0">
           <button
             type="button"
             onClick={toggleStatus}

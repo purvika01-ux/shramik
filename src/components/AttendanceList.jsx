@@ -91,7 +91,7 @@ const AttendanceRow = memo(function AttendanceRow({ labour, entry, wage, hpd, on
   }
 
   return (
-    <div className="border-b border-slate-100 px-3.5 py-3 last:border-b-0">
+    <div className="border-b border-slate-100 px-3.5 py-3 last:border-b-0 lg:px-6 lg:py-4">
       <div className="flex items-center justify-between gap-2">
         {/* Left: Initials + Name (when present, tapping here shows/hides the day-type options) */}
         <div
@@ -119,12 +119,17 @@ const AttendanceRow = memo(function AttendanceRow({ labour, entry, wage, hpd, on
         </div>
 
         {/* Right: Quick Action Toggles (P and A circles) */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0 lg:gap-3">
+          {/* Laptop: wage info next to the buttons */}
+          <span className="mr-3 hidden text-right text-[13px] font-medium leading-tight text-slate-500 lg:block">
+            <span className="block text-[15px] font-bold text-slate-800">{formatINR(wage)}{t('common.perDay')}</span>
+            {formatINR(rate)}/hr
+          </span>
           {/* P Button */}
           <button
             type="button"
             onClick={handlePClick}
-            className={`flex size-9 items-center justify-center rounded-full text-sm font-bold transition active:scale-90 ${
+            className={`flex size-9 items-center justify-center rounded-full text-sm font-bold transition active:scale-90 lg:size-11 lg:text-base ${
               isPresent
                 ? 'bg-[#16a34a] text-white shadow-sm'
                 : 'border-2 border-slate-300 text-slate-400 hover:border-[#16a34a] hover:text-[#16a34a]'
@@ -138,7 +143,7 @@ const AttendanceRow = memo(function AttendanceRow({ labour, entry, wage, hpd, on
           <button
             type="button"
             onClick={handleAClick}
-            className={`flex size-9 items-center justify-center rounded-full text-sm font-bold transition active:scale-90 ${
+            className={`flex size-9 items-center justify-center rounded-full text-sm font-bold transition active:scale-90 lg:size-11 lg:text-base ${
               isAbsent
                 ? 'bg-[#ef4444] text-white shadow-sm'
                 : 'border-2 border-slate-300 text-slate-400 hover:border-red-400 hover:text-red-400'
@@ -153,7 +158,7 @@ const AttendanceRow = memo(function AttendanceRow({ labour, entry, wage, hpd, on
 
       {/* Expanded sub-options if present: Full Day / Half Day / By Hours + Extra Hours */}
       {isPresent && expanded && (
-        <div className="mt-3 rounded-xl bg-slate-50 p-2.5">
+        <div className="mt-3 rounded-xl bg-slate-50 p-2.5 lg:ml-13 lg:max-w-xl lg:p-3">
           <div className="grid grid-cols-3 gap-1.5">
             {TYPES.map((ty) => {
               const active = status === ty.value

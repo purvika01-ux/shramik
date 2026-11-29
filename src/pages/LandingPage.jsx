@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react'
 import { WorkerLogo } from '../components/Illustrations'
 import MobileStatusBar from '../components/MobileStatusBar'
+import DesktopLanding from '../components/DesktopLanding'
 import { useLang } from '../i18n/LanguageContext'
 import { LANGUAGES } from '../i18n/translations'
 
@@ -14,7 +15,12 @@ export default function LandingPage({ goTo }) {
   const register = () => goTo('register')
 
   return (
-    <div className="mx-auto flex min-h-[100svh] w-full max-w-md flex-col justify-between bg-white text-slate-900 shadow-xl sm:my-2 sm:min-h-[868px] sm:rounded-[36px] sm:border sm:border-slate-200 overflow-hidden">
+    <>
+    {/* Laptop / desktop landing page */}
+    <DesktopLanding goTo={goTo} />
+
+    {/* Phone landing page (unchanged) */}
+    <div className="mx-auto flex min-h-[100svh] w-full max-w-md flex-col justify-between bg-white text-slate-900 shadow-xl sm:my-2 sm:min-h-[868px] sm:rounded-[36px] sm:border sm:border-slate-200 overflow-hidden lg:hidden">
       {/* Notification bar space at top (clean, exact height preserved) */}
       <MobileStatusBar />
 
@@ -101,5 +107,6 @@ export default function LandingPage({ goTo }) {
         </button>
       </div>
     </div>
+    </>
   )
 }

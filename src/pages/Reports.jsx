@@ -11,6 +11,7 @@ import { useToast } from '../components/Toast'
 import { attendanceHistory, describeEntry, sortTxnsDesc } from '../utils/calculations'
 import { formatINR, formatINRPlain } from '../utils/currency'
 import { currentMonthKey, formatDate, monthLabel, monthRange, todayISO } from '../utils/dateUtils'
+import { DayBadge, DESKTOP_FRAME, DesktopHeader } from '../components/ui'
 
 const enT = (key, vars) => {
   let s = TRANSLATIONS.en[key] ?? key
@@ -174,12 +175,28 @@ export default function Reports({ navigate }) {
   const tt = report?.totals || { full: 0, half: 0, absent: 0, extraHours: 0 }
 
   return (
-    <div className="mx-auto flex min-h-[100svh] w-full max-w-md flex-col bg-[#f8faf9] text-slate-900 shadow-xl sm:my-4 sm:min-h-[844px] sm:rounded-[36px] sm:border sm:border-slate-200 overflow-hidden relative pb-10">
+    <div className={`mx-auto flex min-h-[100svh] w-full max-w-md flex-col bg-[#f8faf9] text-slate-900 shadow-xl sm:my-4 sm:min-h-[844px] sm:rounded-[36px] sm:border sm:border-slate-200 overflow-hidden relative pb-10 ${DESKTOP_FRAME} print:m-0 print:min-h-0 print:max-w-none print:rounded-none print:border-0 print:bg-white print:p-0 print:shadow-none`}>
       {/* Top Status Bar */}
-      <MobileStatusBar />
+      <MobileStatusBar className="lg:hidden print:hidden" />
+
+      <DesktopReports
+        month={month}
+        setMonth={setMonth}
+        availableMonths={availableMonths}
+        labourId={labourId}
+        setLabourId={setLabourId}
+        loading={loading}
+        error={error}
+        report={report}
+        single={single}
+        singleDays={singleDays}
+        singleTxns={singleTxns}
+        downloadPdf={downloadPdf}
+        downloadSlip={downloadSlip}
+      />
 
       {/* Header: Back (<) | Reports */}
-      <div className="flex items-center justify-between px-5 pt-1 pb-2">
+      <div className="flex items-center justify-between px-5 pt-1 pb-2 lg:hidden print:hidden">
         <button
           type="button"
           onClick={() => navigate('/dashboard')}
@@ -197,7 +214,7 @@ export default function Reports({ navigate }) {
       </div>
 
       {/* Main Content shifted downward to reduce empty bottom gap */}
-      <div className="flex-1 px-4 pt-6 space-y-5">
+      <div className="flex-1 px-4 pt-6 space-y-5 lg:hidden print:hidden">
         {/* Month selector: arrows step one month, the dropdown jumps to any of the last 24 months */}
         <div className="flex items-center gap-2">
           <button
@@ -333,6 +350,227 @@ export default function Reports({ navigate }) {
           </>
         )}
       </div>
+    </div>
+  )
+}
+
+/** Laptop / desktop reports: filters, print / PDF, totals, money breakdown and a labourer-wise table */
+function DesktopReports({ month, setMonth, availableMonths, labourId, setLabourId, loading, error, report, single, singleDays, singleTxns, downloadPdf, downloadSlip }) {
+  const { data } = useData()
+  const { t, monthName } = useLang()
+  const tt = report?.totals || { full: 0, half: 0, hourly: 0, absent: 0, extraHours: 0, opening: 0, wages: 0, advances: 0, payments: 0, closing: 0 }
+  const rows = report?.rows || []
+
+  const select =
+    'h-13 w-full cursor-pointer appearance-none rounded-xl border border-slate-200 bg-white px-4 pr-10 text-[16px] font-semibold text-slate-900 outline-none transition focus:border-[#16a34a] focus:ring-2 focus:ring-green-500/20'
+
+  const COUNTS = [
+    { label: t('rep.present'), value: tt.full, cls: 'bg-green-50 text-green-700' },
+    { label: t('rep.half'), value: tt.half, cls: 'bg-amber-50 text-amber-700' },
+    { label: t('rep.hourly'), value: tt.hourly || 0, cls: 'bg-blue-50 text-blue-700' },
+    { label: t('rep.absent'), value: tt.absent, cls: 'bg-red-50 text-red-600' },
+  ]
+
+  return (
+    <div className="hidden lg:block print:block">
+      <div className="print:hidden">
+        <DesktopHeader title={t('nav.reports')} subtitle={t('rep.subtitle')} />
+      </div>
+
+      {/* Filters */}
+      <div className="grid grid-cols-2 gap-5 rounded-2xl border border-slate-200/70 bg-white p-6 shadow-sm print:hidden">
+        <label className="block">
+          <span className="mb-2 block text-[15px] font-bold text-slate-700">{t('rep.month')}</span>
+          <span className="relative block">
+            <select value={month} onChange={(e) => setMonth(e.target.value)} className={select}>
+              {availableMonths.map((m) => (
+                <option key={m.key} value={m.key}>{m.label}</option>
+              ))}
+            </select>
+            <Calendar className="pointer-events-none absolute right-4 top-1/2 size-5 -translate-y-1/2 text-slate-500" />
+          </span>
+        </label>
+        <label className="block">
+          <span className="mb-2 block text-[15px] font-bold text-slate-700">{t('rep.labourer')}</span>
+          <span className="relative block">
+            <select value={labourId} onChange={(e) => setLabourId(e.target.value)} className={select}>
+              <option value="all">{t('rep.all')}</option>
+              {[...data.labourers].sort((a, b) => a.name.localeCompare(b.name)).map((l) => (
+                <option key={l.id} value={l.id}>{l.name} ({l.id})</option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-4 top-1/2 size-5 -translate-y-1/2 text-slate-500" />
+          </span>
+        </label>
+      </div>
+
+      {/* Print / PDF / Slip */}
+      <div className={`mt-5 grid gap-5 print:hidden ${single ? 'grid-cols-3' : 'grid-cols-2'}`}>
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="flex h-24 flex-col items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white text-[17px] font-bold text-slate-800 shadow-sm transition hover:bg-slate-50 active:scale-[0.99]"
+        >
+          <Printer className="size-6" /> {t('rep.print')}
+        </button>
+        <button
+          type="button"
+          onClick={downloadPdf}
+          className="flex h-24 flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#16a34a] text-[17px] font-bold text-white shadow-md shadow-green-700/20 transition hover:bg-[#15803d] active:scale-[0.99]"
+        >
+          <Download className="size-6" /> {t('rep.pdf')}
+        </button>
+        {single && (
+          <button
+            type="button"
+            onClick={downloadSlip}
+            className="flex h-24 flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-[#16a34a] bg-white text-[17px] font-bold text-[#16a34a] shadow-sm transition hover:bg-green-50 active:scale-[0.99]"
+          >
+            <ReceiptText className="size-6" /> {t('rep.slip')}
+          </button>
+        )}
+      </div>
+      <p className="mt-2.5 text-[13px] font-medium text-slate-500 print:hidden">{t('rep.pdfNote')}</p>
+
+      <h2 className="mt-7 text-[22px] font-extrabold text-slate-900">
+        {single ? single.name : t('rep.all')} – {monthName(month)}
+      </h2>
+
+      {loading ? (
+        <div className="flex h-64 items-center justify-center">
+          <Loader2 className="size-8 animate-spin text-[#16a34a]" />
+        </div>
+      ) : error ? (
+        <div className="mt-4 rounded-xl bg-red-50 p-4 text-center text-sm text-red-600">{error}</div>
+      ) : (
+        <>
+          <div className="mt-4 grid grid-cols-4 gap-5">
+            {COUNTS.map(({ label, value, cls }) => (
+              <div key={label} className={`rounded-2xl p-5 text-center ${cls}`}>
+                <span className="block text-[30px] font-black leading-tight">{value}</span>
+                <span className="text-[15px] font-bold">{label}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-5 rounded-2xl border border-slate-200/70 bg-white px-6 py-4 text-[16px] text-slate-600 shadow-sm">
+            {t('rep.extra')}: <span className="font-bold text-slate-900">{t('common.hrs', { n: tt.extraHours || 0 })}</span>
+          </div>
+
+          {/* Money breakdown */}
+          <div className="mt-5 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/70 bg-white text-[16px] shadow-sm">
+            <div className="flex items-center justify-between px-6 py-4">
+              <span className="text-slate-600">{t('rep.prev')}</span>
+              <span className="font-bold text-slate-900">{formatINR(tt.opening || 0)}</span>
+            </div>
+            <div className="flex items-center justify-between px-6 py-4">
+              <span className="text-slate-600">+ {t('rep.wages')}</span>
+              <span className="font-bold text-green-700">{formatINR(tt.wages || 0)}</span>
+            </div>
+            <div className="flex items-center justify-between px-6 py-4">
+              <span className="text-slate-600">− {t('rep.advances')}</span>
+              <span className="font-bold text-orange-600">{formatINR(tt.advances || 0)}</span>
+            </div>
+            <div className="flex items-center justify-between px-6 py-4">
+              <span className="text-slate-600">− {t('rep.payments')}</span>
+              <span className="font-bold text-slate-900">{formatINR(tt.payments || 0)}</span>
+            </div>
+            <div className="flex items-center justify-between bg-slate-50 px-6 py-4">
+              <span className="font-bold text-slate-900">{t('rep.due')}</span>
+              <span className="text-[20px] font-black text-slate-900">{formatINR(tt.closing || 0)}</span>
+            </div>
+          </div>
+          <p className="mt-2.5 text-[13px] font-medium text-slate-500">{t('rep.formula')}</p>
+
+          {rows.length === 0 ? (
+            <div className="mt-6 rounded-2xl border border-slate-200/70 bg-white p-10 text-center shadow-sm">
+              <FileText className="mx-auto size-10 text-slate-300" />
+              <p className="mt-3 font-bold text-slate-800">{t('rep.none')}</p>
+              <p className="mt-1 text-sm text-slate-500">{t('rep.noneMsg')}</p>
+            </div>
+          ) : single ? (
+            <div className="mt-6 grid grid-cols-2 items-start gap-6">
+              <section className="overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-sm">
+                <h3 className="border-b border-slate-100 px-6 py-4 text-[17px] font-extrabold text-slate-900">{t('rep.dayWise')}</h3>
+                {singleDays.length === 0 ? (
+                  <p className="p-6 text-center text-sm text-slate-500">{t('prof.noHistory')}</p>
+                ) : (
+                  <ul className="divide-y divide-slate-100 text-[15px]">
+                    {singleDays.map((h) => (
+                      <li key={h.date} className="flex items-center justify-between px-6 py-3">
+                        <span className="text-slate-700">{formatDate(h.date)}</span>
+                        <span className="flex items-center gap-3">
+                          <DayBadge entry={h.rec} />
+                          <span className="w-20 text-right font-bold text-slate-900">{formatINR(h.earned)}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+              <section className="overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-sm">
+                <h3 className="border-b border-slate-100 px-6 py-4 text-[17px] font-extrabold text-slate-900">{t('rep.txns')}</h3>
+                {singleTxns.length === 0 ? (
+                  <p className="p-6 text-center text-sm text-slate-500">{t('tx.noneMsg')}</p>
+                ) : (
+                  <ul className="divide-y divide-slate-100 text-[15px]">
+                    {singleTxns.map((x) => (
+                      <li key={x.id} className="flex items-center justify-between px-6 py-3">
+                        <span>
+                          <span className="block font-bold text-slate-900">{t(`type.${x.type}`)}</span>
+                          <span className="text-[13px] text-slate-500">{formatDate(x.date)}</span>
+                        </span>
+                        <span className={`font-black ${x.type === 'payment' ? 'text-slate-900' : 'text-orange-600'}`}>− {formatINR(x.amount)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </div>
+          ) : (
+            <section className="mt-6 overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-sm">
+              <h3 className="border-b border-slate-100 px-6 py-4 text-[17px] font-extrabold text-slate-900">{t('web.perLabourer')}</h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-[14.5px]">
+                  <thead className="bg-slate-50 text-left text-[12.5px] font-bold uppercase tracking-wide text-slate-500">
+                    <tr>
+                      <th className="px-6 py-3">{t('rep.labourer')}</th>
+                      <th className="px-3 py-3 text-center">{t('rep.present')}</th>
+                      <th className="px-3 py-3 text-center">{t('rep.half')}</th>
+                      <th className="px-3 py-3 text-center">{t('rep.absent')}</th>
+                      <th className="px-3 py-3 text-right">{t('rep.prev')}</th>
+                      <th className="px-3 py-3 text-right">{t('rep.wages')}</th>
+                      <th className="px-3 py-3 text-right">{t('rep.advances')}</th>
+                      <th className="px-3 py-3 text-right">{t('rep.payments')}</th>
+                      <th className="px-6 py-3 text-right">{t('rep.due')}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {rows.map((r) => (
+                      <tr key={r.labour.id} className="hover:bg-slate-50/70">
+                        <td className="px-6 py-3">
+                          <button type="button" onClick={() => setLabourId(r.labour.id)} className="text-left print:pointer-events-none">
+                            <span className="block font-bold text-slate-900 hover:text-green-700">{r.labour.name}</span>
+                            <span className="text-[12.5px] text-slate-500">{r.labour.id}</span>
+                          </button>
+                        </td>
+                        <td className="px-3 py-3 text-center font-semibold text-green-700">{r.full}</td>
+                        <td className="px-3 py-3 text-center font-semibold text-amber-700">{r.half}</td>
+                        <td className="px-3 py-3 text-center font-semibold text-red-600">{r.absent}</td>
+                        <td className="px-3 py-3 text-right text-slate-700">{formatINR(r.opening)}</td>
+                        <td className="px-3 py-3 text-right font-semibold text-green-700">{formatINR(r.wages)}</td>
+                        <td className="px-3 py-3 text-right text-orange-600">{formatINR(r.advances)}</td>
+                        <td className="px-3 py-3 text-right text-slate-700">{formatINR(r.payments)}</td>
+                        <td className="px-6 py-3 text-right font-black text-slate-900">{formatINR(r.closing)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+        </>
+      )}
     </div>
   )
 }

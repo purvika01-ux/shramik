@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Users, CheckCircle2, IndianRupee, Clock, CalendarDays, Calculator, FileText, Settings, LogOut, ChevronRight, UserRound } from 'lucide-react'
+import { Users, CheckCircle2, IndianRupee, Clock, CalendarDays, CalendarCheck, Calculator, FileText, Settings, LogOut, ChevronRight, UserRound, UserPlus, Wallet, ArrowRight } from 'lucide-react'
 import MobileStatusBar from '../components/MobileStatusBar'
 import { useData } from '../context/DataContext'
 import { useAuth } from '../context/AuthContext'
@@ -8,7 +8,8 @@ import { useLang } from '../i18n/LanguageContext'
 import { LANGUAGES } from '../i18n/translations'
 import { dayStats, totalPending } from '../utils/calculations'
 import { formatINR } from '../utils/currency'
-import { todayISO } from '../utils/dateUtils'
+import { formatDate, todayISO } from '../utils/dateUtils'
+import { DESKTOP_FRAME } from '../components/ui'
 
 /**
  * Contractor Dashboard - Matching Screen 4 with language switcher on the header,
@@ -17,7 +18,7 @@ import { todayISO } from '../utils/dateUtils'
 export default function Dashboard({ navigate, onOpenSettings }) {
   const { data, summaries } = useData()
   const { user, logout } = useAuth()
-  const { t, lang, setLang } = useLang()
+  const { t, lang, setLang, dayName } = useLang()
   const confirm = useConfirm()
   const today = todayISO()
 
@@ -27,6 +28,7 @@ export default function Dashboard({ navigate, onOpenSettings }) {
   }
 
   const activeCount = useMemo(() => data.labourers.filter((l) => l.status === 'active').length, [data.labourers])
+  const inactiveCount = data.labourers.length - activeCount
   const stats = dayStats(data, today)
   const pending = totalPending(summaries)
 
@@ -69,8 +71,20 @@ export default function Dashboard({ navigate, onOpenSettings }) {
   ]
 
   return (
-    <div className="mx-auto flex min-h-[100svh] w-full max-w-md flex-col justify-between bg-[#f8faf9] text-slate-900 shadow-xl sm:my-4 sm:min-h-[844px] sm:rounded-[36px] sm:border sm:border-slate-200 overflow-hidden relative pb-8">
-      <div>
+    <div className={`mx-auto flex min-h-[100svh] w-full max-w-md flex-col justify-between bg-[#f8faf9] text-slate-900 shadow-xl sm:my-4 sm:min-h-[844px] sm:rounded-[36px] sm:border sm:border-slate-200 overflow-hidden relative pb-8 ${DESKTOP_FRAME}`}>
+      <DesktopDashboard
+        navigate={navigate}
+        today={today}
+        dayName={dayName}
+        activeCount={activeCount}
+        inactiveCount={inactiveCount}
+        stats={stats}
+        pending={pending}
+        actions={ACTION_CARDS}
+      />
+
+      {/* Phone layout (unchanged) */}
+      <div className="lg:hidden">
         {/* Top Green Section with increased padding and font sizes */}
         <div className="bg-[#16a34a] px-4 pb-20 pt-1 text-white">
           {/* Status Bar Space */}
@@ -185,7 +199,7 @@ export default function Dashboard({ navigate, onOpenSettings }) {
       </div>
 
       {/* Logout Button positioned comfortably at the bottom */}
-      <div className="px-4 pt-6">
+      <div className="px-4 pt-6 lg:hidden">
         <button
           type="button"
           onClick={confirmLogout}
@@ -194,6 +208,101 @@ export default function Dashboard({ navigate, onOpenSettings }) {
           <LogOut className="size-5" />
           <span>{t('auth.logout') || 'Logout'}</span>
         </button>
+      </div>
+    </div>
+  )
+}
+
+/** Laptop / desktop home: greeting, four stat cards, two big actions and quick links */
+function DesktopDashboard({ navigate, today, dayName, activeCount, inactiveCount, stats, pending, actions }) {
+  const { t } = useLang()
+  const { user } = useAuth()
+
+  const CARDS = [
+    { label: t('dash.totalLabour'), value: activeCount, hint: inactiveCount > 0 ? t('dash.inactive', { n: inactiveCount }) : null, icon: Users, iconCls: 'bg-slate-100 text-slate-700', page: '/labour' },
+    { label: t('dash.presentToday'), value: stats.present, icon: CheckCircle2, iconCls: 'bg-green-50 text-green-700', page: '/attendance' },
+    { label: t('dash.wagesToday'), value: formatINR(stats.wages), icon: IndianRupee, iconCls: 'bg-amber-50 text-amber-600', page: '/attendance' },
+    { label: t('dash.pending'), value: formatINR(pending), hint: t('dash.pendingHint'), icon: Wallet, iconCls: 'bg-slate-900 text-white', page: '/hisab' },
+  ]
+
+  return (
+    <div className="hidden lg:block">
+      <p className="text-[15px] font-semibold text-slate-500">
+        {dayName(today)}, {formatDate(today)}
+      </p>
+      <h1 className="mt-1 truncate text-[34px] font-black leading-tight tracking-tight text-slate-900">
+        {user?.name ? t('dash.hello', { name: user.name }) : t('dash.greeting')} <span aria-hidden="true">👋</span>
+      </h1>
+
+      {/* Stat cards */}
+      <div className="mt-7 grid grid-cols-4 gap-5">
+        {CARDS.map(({ label, value, hint, icon: Icon, iconCls, page }) => (
+          <button
+            key={label}
+            type="button"
+            onClick={() => navigate(page)}
+            className="group flex min-h-[176px] flex-col rounded-2xl border border-slate-200/70 bg-white p-6 text-left shadow-sm shadow-slate-200/60 transition hover:-translate-y-0.5 hover:shadow-md"
+          >
+            <span className={`grid size-12 place-items-center rounded-xl ${iconCls}`}>
+              <Icon className="size-6" strokeWidth={2.2} />
+            </span>
+            <span className="mt-5 text-[15px] font-semibold text-slate-500">{label}</span>
+            <span className="mt-1 truncate text-[30px] font-black leading-tight text-slate-900">{value}</span>
+            {hint && <span className="mt-1 text-[13px] font-medium text-slate-500">{hint}</span>}
+          </button>
+        ))}
+      </div>
+
+      {/* Two big actions */}
+      <div className="mt-6 grid grid-cols-2 gap-5">
+        <button
+          type="button"
+          onClick={() => navigate('/attendance')}
+          className="flex h-48 flex-col items-center justify-center gap-3 rounded-3xl bg-[#16a34a] text-white shadow-lg shadow-green-700/20 transition hover:bg-[#15803d] active:scale-[0.99]"
+        >
+          <CalendarCheck className="size-10" strokeWidth={2} />
+          <span className="text-[22px] font-black tracking-wide">{t('dash.markToday')}</span>
+          <span className="rounded-full bg-black/20 px-4 py-1 text-[14px] font-bold">
+            {stats.saved ? t('dash.marked') : t('dash.notMarked')}
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => navigate('/hisab')}
+          className="flex h-48 flex-col items-center justify-center gap-3 rounded-3xl bg-slate-900 text-white shadow-lg shadow-slate-900/20 transition hover:bg-slate-800 active:scale-[0.99]"
+        >
+          <IndianRupee className="size-10" strokeWidth={2} />
+          <span className="text-[22px] font-black tracking-wide">{t('dash.viewHisab')}</span>
+        </button>
+      </div>
+
+      {/* Quick links */}
+      <h2 className="mt-10 text-[18px] font-extrabold text-slate-900">{t('web.quick')}</h2>
+      <div className="mt-4 grid grid-cols-5 gap-4">
+        <button
+          type="button"
+          onClick={() => navigate('/labour', { add: 1 })}
+          className="flex items-center gap-3 rounded-2xl border border-dashed border-green-300 bg-green-50/60 p-4 text-left transition hover:bg-green-50"
+        >
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#16a34a] text-white">
+            <UserPlus className="size-5.5" />
+          </span>
+          <span className="text-[15px] font-bold leading-snug text-green-800">{t('lab.addNew')}</span>
+        </button>
+        {actions.map(({ page, label, icon: Icon, iconBg, iconColor }) => (
+          <button
+            key={page}
+            type="button"
+            onClick={() => navigate(`/${page}`)}
+            className="group flex items-center gap-3 rounded-2xl border border-slate-200/70 bg-white p-4 text-left shadow-sm shadow-slate-100 transition hover:shadow-md"
+          >
+            <span className={`grid size-11 shrink-0 place-items-center rounded-xl ${iconBg} ${iconColor}`}>
+              <Icon className="size-5.5" />
+            </span>
+            <span className="min-w-0 flex-1 text-[15px] font-bold leading-snug text-slate-800">{label}</span>
+            <ArrowRight className="size-4 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-slate-500" />
+          </button>
+        ))}
       </div>
     </div>
   )

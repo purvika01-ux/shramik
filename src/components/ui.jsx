@@ -64,6 +64,31 @@ export function PageHeader({ title, subtitle, actions }) {
   )
 }
 
+/**
+ * Extra classes for a page's outer phone frame: on laptop screens (lg+) the frame
+ * opens up into a normal wide page next to the sidebar. Phones are not affected.
+ */
+export const DESKTOP_FRAME =
+  'lg:my-0 lg:min-h-screen lg:max-w-6xl lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:shadow-none lg:px-8 lg:pt-10 lg:pb-14 xl:px-10'
+
+/** Page title row shown only on laptop screens (phones have their own top bar) */
+export function DesktopHeader({ title, subtitle, actions, onBack, backLabel }) {
+  return (
+    <div className="mb-7 hidden items-end justify-between gap-4 lg:flex">
+      <div className="min-w-0">
+        {onBack && (
+          <button type="button" onClick={onBack} className="mb-2 inline-flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-green-700">
+            <span aria-hidden="true">←</span> {backLabel}
+          </button>
+        )}
+        <h1 className="truncate text-[32px] font-black leading-tight tracking-tight text-slate-900">{title}</h1>
+        {subtitle && <p className="mt-1 text-[15px] font-medium text-slate-500">{subtitle}</p>}
+      </div>
+      {actions && <div className="flex shrink-0 items-center gap-3">{actions}</div>}
+    </div>
+  )
+}
+
 export function Field({ label, error, hint, children, required }) {
   return (
     <label className="block">

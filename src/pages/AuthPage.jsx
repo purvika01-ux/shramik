@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ChevronLeft, Lock, Mail, MailCheck, Phone, User, UserPlus } from 'lucide-react'
+import { CheckCircle2, ChevronLeft, Lock, Mail, MailCheck, Phone, User, UserPlus } from 'lucide-react'
+import { BrandName, LangPills } from '../components/DesktopLanding'
 import { WorkerLogo, Skyline } from '../components/Illustrations'
 import MobileStatusBar from '../components/MobileStatusBar'
 import { PasswordInput } from '../components/ui'
@@ -19,12 +20,21 @@ const MOBILE_RE = /^[6-9]\d{9}$/
 function AuthLayout({ onBack, title, subtitle, children }) {
   const { t } = useLang()
   return (
-    <div className="mx-auto flex min-h-[100svh] w-full max-w-md flex-col justify-between bg-white text-slate-900 shadow-xl sm:my-4 sm:min-h-[844px] sm:rounded-[36px] sm:border sm:border-slate-200 overflow-hidden relative">
+    <div className="mx-auto flex min-h-[100svh] w-full max-w-md flex-col justify-between bg-white text-slate-900 shadow-xl sm:my-4 sm:min-h-[844px] sm:rounded-[36px] sm:border sm:border-slate-200 overflow-hidden relative lg:my-0 lg:h-screen lg:min-h-0 lg:max-w-none lg:flex-row lg:rounded-none lg:border-0 lg:shadow-none">
+      {/* Laptop: brand picture panel on the left */}
+      <AuthSidePanel />
+
+      <div className="flex flex-1 flex-col justify-between lg:relative lg:items-center lg:justify-start lg:overflow-y-auto lg:px-10 lg:pb-28 lg:pt-12">
+      {/* Laptop: language switch at the top right */}
+      <div className="absolute right-8 top-6 hidden lg:block">
+        <LangPills />
+      </div>
+
       {/* Top Notification Bar Space */}
-      <MobileStatusBar />
+      <MobileStatusBar className="lg:hidden" />
 
       {/* Main container */}
-      <div className="flex flex-1 flex-col px-6 pt-2 pb-2">
+      <div className="flex flex-1 flex-col px-6 pt-2 pb-2 lg:my-auto lg:w-full lg:max-w-[460px] lg:flex-none lg:px-0 lg:py-0">
         {/* Top bar with back button */}
         <div className="flex items-center">
           <button
@@ -38,7 +48,7 @@ function AuthLayout({ onBack, title, subtitle, children }) {
         </div>
 
         {/* Centered Logo with bigger icon and increased font size */}
-        <div className="mt-3 flex flex-col items-center text-center">
+        <div className="mt-3 flex flex-col items-center text-center lg:hidden">
           <WorkerLogo className="size-16" />
           <h2 className="mt-2 text-[28px] font-extrabold tracking-tight text-[#15803d] leading-tight">
             Shramik<span className="text-[#16a34a]">Khata</span>
@@ -49,8 +59,8 @@ function AuthLayout({ onBack, title, subtitle, children }) {
         </div>
 
         {/* Title & Subtitle shifted slightly below */}
-        <div className="mt-7 text-left">
-          <h1 className="text-[27px] font-extrabold tracking-tight text-slate-900 leading-tight">
+        <div className="mt-7 text-left lg:mt-3">
+          <h1 className="lg:text-[34px] text-[27px] font-extrabold tracking-tight text-slate-900 leading-tight">
             {title}
           </h1>
           <p className="mt-1 text-[15px] font-medium text-slate-500">
@@ -59,14 +69,50 @@ function AuthLayout({ onBack, title, subtitle, children }) {
         </div>
 
         {/* Form and action elements */}
-        <div className="mt-6 flex-1">
+        <div className="mt-6 flex-1 lg:flex-none">
           {children}
         </div>
       </div>
 
       {/* Skyline watermark graphic at bottom */}
-      <div className="pointer-events-none relative w-full pt-3">
+      <div className="pointer-events-none relative w-full pt-3 lg:hidden">
         <Skyline className="h-24 w-full opacity-60" />
+      </div>
+      </div>
+    </div>
+  )
+}
+
+/** Left half of the login / sign-up screen on laptops */
+function AuthSidePanel() {
+  const { t } = useLang()
+  return (
+    <div className="relative hidden w-[46%] shrink-0 flex-col overflow-hidden bg-gradient-to-br from-[#16a34a] via-[#15803d] to-[#166534] px-12 pb-10 pt-10 text-white lg:flex xl:px-16">
+      <div className="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-white/10 blur-2xl" />
+      <a href="#/" className="relative flex items-center gap-3">
+        <span className="grid size-13 place-items-center rounded-2xl bg-white shadow-lg">
+          <WorkerLogo className="size-10" />
+        </span>
+        <span className="leading-tight">
+          <span className="block text-[24px] font-extrabold tracking-tight">ShramikKhata</span>
+          <span className="block text-[14px] font-semibold text-green-100">{t('app.subtitle')}</span>
+        </span>
+      </a>
+
+      {/* Text block sits in the middle of the panel (brand stays at the top) */}
+      <div className="relative my-auto pb-16">
+        <h2 className="max-w-lg text-[40px] font-black leading-[1.2] tracking-tight xl:text-[46px]">{t('land.title')}</h2>
+        <p className="mt-5 max-w-md text-[18px] leading-relaxed text-green-50">{t('web.authSide')}</p>
+        <ul className="mt-9 space-y-4 text-[17px] font-semibold">
+          {[t('land.point1'), t('land.point2'), t('land.point3')].map((p) => (
+            <li key={p} className="flex items-center gap-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/15">
+                <CheckCircle2 className="size-5 text-green-100" />
+              </span>
+              {p}
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   )

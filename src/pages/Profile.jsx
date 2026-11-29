@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { ChevronLeft, Mail, Phone, CalendarDays, Clock, Pencil } from 'lucide-react'
 import MobileStatusBar from '../components/MobileStatusBar'
 import ProfileForm from '../components/ProfileForm'
-import { Avatar, Badge } from '../components/ui'
+import { Avatar, Badge, DESKTOP_FRAME, DesktopHeader } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useData } from '../context/DataContext'
 import { useLang } from '../i18n/LanguageContext'
@@ -47,10 +47,12 @@ export default function Profile({ navigate }) {
   const joined = user.createdAt ? formatDate(new Date(user.createdAt).toLocaleDateString('en-CA')) : '—'
 
   return (
-    <div className="mx-auto flex min-h-[100svh] w-full max-w-md flex-col bg-[#f8faf9] text-slate-900 shadow-xl sm:my-4 sm:min-h-[844px] sm:rounded-[36px] sm:border sm:border-slate-200 overflow-hidden relative pb-10">
-      <MobileStatusBar />
+    <div className={`mx-auto flex min-h-[100svh] w-full max-w-md flex-col bg-[#f8faf9] text-slate-900 shadow-xl sm:my-4 sm:min-h-[844px] sm:rounded-[36px] sm:border sm:border-slate-200 overflow-hidden relative pb-10 ${DESKTOP_FRAME}`}>
+      <MobileStatusBar className="lg:hidden" />
 
-      <div className="flex items-center justify-between px-5 pt-1 pb-2">
+      <DesktopHeader title={t('cprof.title')} subtitle={user.email} />
+
+      <div className="flex items-center justify-between px-5 pt-1 pb-2 lg:hidden">
         <button
           type="button"
           onClick={() => navigate('/dashboard')}
@@ -63,9 +65,9 @@ export default function Profile({ navigate }) {
         <div className="w-8" />
       </div>
 
-      <div className="flex-1 space-y-3.5 px-4">
+      <div className="flex-1 space-y-3.5 px-4 lg:grid lg:grid-cols-2 lg:content-start lg:items-start lg:gap-6 lg:space-y-0 lg:px-0">
         {/* Name and role */}
-        <div className="flex items-center gap-3.5 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+        <div className="flex items-center gap-3.5 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm lg:col-span-2 lg:p-6">
           <Avatar name={user.name} className="size-14 text-lg" />
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-[19px] font-bold leading-tight text-slate-900">{user.name}</h2>
@@ -83,7 +85,7 @@ export default function Profile({ navigate }) {
         </div>
 
         {/* Account details */}
-        <div className="rounded-2xl border border-slate-100 bg-white px-4 py-1 shadow-sm">
+        <div className="rounded-2xl border border-slate-100 bg-white px-4 py-1 shadow-sm lg:row-span-2 lg:px-6">
           <h3 className="pt-3 text-[16px] font-bold text-slate-900">{t('cprof.details')}</h3>
           <ul className="divide-y divide-slate-100">
             <DetailRow icon={Mail} label={t('cprof.email')}>{user.email}</DetailRow>
