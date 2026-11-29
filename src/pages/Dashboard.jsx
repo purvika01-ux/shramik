@@ -3,6 +3,7 @@ import { Users, CheckCircle2, IndianRupee, Clock, CalendarDays, Calculator, File
 import MobileStatusBar from '../components/MobileStatusBar'
 import { useData } from '../context/DataContext'
 import { useAuth } from '../context/AuthContext'
+import { useConfirm } from '../components/ConfirmationDialog'
 import { useLang } from '../i18n/LanguageContext'
 import { LANGUAGES } from '../i18n/translations'
 import { dayStats, totalPending } from '../utils/calculations'
@@ -17,7 +18,13 @@ export default function Dashboard({ navigate, onOpenSettings }) {
   const { data, summaries } = useData()
   const { user, logout } = useAuth()
   const { t, lang, setLang } = useLang()
+  const confirm = useConfirm()
   const today = todayISO()
+
+  const confirmLogout = async () => {
+    const ok = await confirm({ title: t('auth.logout'), message: t('auth.logoutMsg'), confirmText: t('auth.logout'), danger: true })
+    if (ok) logout()
+  }
 
   const activeCount = useMemo(() => data.labourers.filter((l) => l.status === 'active').length, [data.labourers])
   const stats = dayStats(data, today)
@@ -103,7 +110,7 @@ export default function Dashboard({ navigate, onOpenSettings }) {
               {/* Profile Icon Button */}
               <button
                 type="button"
-                onClick={onOpenSettings}
+                onClick={() => navigate('/profile')}
                 className="flex size-11 items-center justify-center rounded-full border-2 border-white/85 bg-white/10 text-white shadow-sm transition active:scale-95 hover:bg-white/20"
                 aria-label={t('dash.profile')}
               >
@@ -181,7 +188,7 @@ export default function Dashboard({ navigate, onOpenSettings }) {
       <div className="px-4 pt-6">
         <button
           type="button"
-          onClick={logout}
+          onClick={confirmLogout}
           className="flex h-13.5 w-full items-center justify-center gap-2 rounded-full border-2 border-[#16a34a] bg-white text-[16.5px] font-bold text-[#16a34a] shadow-sm transition active:scale-[0.98] hover:bg-green-50"
         >
           <LogOut className="size-5" />

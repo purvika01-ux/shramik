@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 // Tiny hash router: "#/labour/L-001?add=1" -> { page: 'labour', id: 'L-001', query: { add: '1' } }
 // Hash routes survive refresh and the phone's back button works naturally.
 
-const PAGES = ['dashboard', 'labour', 'attendance', 'hisab', 'reports']
+const PAGES = ['dashboard', 'labour', 'attendance', 'hisab', 'reports', 'profile']
 
 function parse() {
   const hash = window.location.hash.replace(/^#\/?/, '')

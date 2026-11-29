@@ -10,6 +10,7 @@ import Labour from './pages/Labour'
 import Attendance from './pages/Attendance'
 import HisabKitab from './pages/HisabKitab'
 import Reports from './pages/Reports'
+import Profile from './pages/Profile'
 import AuthPage, { ForgotPassword, ResetPassword } from './pages/AuthPage'
 import LandingPage from './pages/LandingPage'
 import AdminDashboard from './pages/AdminDashboard'
@@ -21,6 +22,7 @@ const PAGES = {
   attendance: Attendance,
   hisab: HisabKitab,
   reports: Reports,
+  profile: Profile,
 }
 
 function Shell() {

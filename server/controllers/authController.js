@@ -25,7 +25,7 @@ function makeToken(user) {
 
 // What the frontend gets back about the logged-in user (never the password)
 function publicUser(user) {
-  return { id: user._id, name: user.name, email: user.email, mobile: user.mobile || '', role: user.role, hoursPerDay: user.hoursPerDay }
+  return { id: user._id, name: user.name, email: user.email, mobile: user.mobile || '', role: user.role, hoursPerDay: user.hoursPerDay, createdAt: user.createdAt }
 }
 
 // POST /api/auth/register  – contractors sign themselves up
@@ -63,6 +63,24 @@ async function login(req, res) {
 // GET /api/auth/me  – who is logged in (used when the app reloads)
 async function me(req, res) {
   res.json({ user: publicUser(req.user) })
+}
+
+// PUT /api/auth/profile  body: { name, email, mobile }  – a contractor edits their own details
+async function updateProfile(req, res) {
+  const name = String(req.body.name || '').trim()
+  const email = String(req.body.email || '').toLowerCase().trim()
+  const mobile = cleanMobile(req.body.mobile)
+  if (!name || !email || !mobile) return res.status(400).json({ message: 'Name, email and mobile number are required' })
+  if (!/^\S+@\S+\.\S+$/.test(email)) return res.status(400).json({ message: 'Enter a valid email address' })
+  if (!MOBILE_RE.test(mobile)) return res.status(400).json({ message: 'Enter a valid 10-digit mobile number' })
+
+  // The email is used to log in, so no two accounts can share it
+  const taken = await User.findOne({ email, _id: { $ne: req.user._id } })
+  if (taken) return res.status(400).json({ message: 'This email is already registered' })
+
+  // Always the logged-in user's own account (id from the token, never from the request)
+  const user = await User.findByIdAndUpdate(req.user._id, { name, email, mobile }, { returnDocument: 'after' })
+  res.json({ user: publicUser(user) })
 }
 
 // PUT /api/auth/password  body: { currentPassword, newPassword }  – admin and contractors
@@ -123,4 +141,4 @@ async function resetPassword(req, res) {
   res.json({ message: 'Password changed. You can log in now.' })
 }
 
-module.exports = { register, login, me, changePassword, forgotPassword, resetPassword }
+module.exports = { register, login, me, updateProfile, changePassword, forgotPassword, resetPassword }

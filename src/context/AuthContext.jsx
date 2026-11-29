@@ -28,6 +28,13 @@ export function AuthProvider({ children }) {
     [],
   )
 
+  // Contractor edits their own name, email and mobile number
+  const updateProfile = useCallback(async (fields) => {
+    const res = await api.put('/auth/profile', fields)
+    setUser(res.data.user)
+    return res.data.user
+  }, [])
+
   // On page load: if a token is saved, ask the server who it belongs to
   useEffect(() => {
     if (!getToken()) return
@@ -51,7 +58,7 @@ export function AuthProvider({ children }) {
     return () => api.interceptors.response.eject(id)
   }, [logout])
 
-  const value = useMemo(() => ({ user, checking, login, register, logout }), [user, checking, login, register, logout])
+  const value = useMemo(() => ({ user, checking, login, register, logout, updateProfile }), [user, checking, login, register, logout, updateProfile])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 

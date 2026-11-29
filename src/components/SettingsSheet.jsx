@@ -18,7 +18,7 @@ const LAST_BACKUP_KEY = 'sahil-contractor:last-backup'
 export default function SettingsSheet({ open, onClose }) {
   const { data, updateHoursPerDay, restoreData } = useData()
   const { t } = useLang()
-  const { user, logout } = useAuth()
+  const { logout } = useAuth()
   const confirm = useConfirm()
   const toast = useToast()
   const [hours, setHours] = useState(data.settings.hoursPerDay)
@@ -40,6 +40,11 @@ export default function SettingsSheet({ open, onClose }) {
     if (!(hours >= 1 && hours <= 24)) return toast.error(t('set.hoursErr'))
     if (!(await updateHoursPerDay(hours))) return
     toast.success(t('set.hoursSaved', { n: hours }))
+  }
+
+  const confirmLogout = async () => {
+    const ok = await confirm({ title: t('auth.logout'), message: t('auth.logoutMsg'), confirmText: t('auth.logout'), danger: true })
+    if (ok) logout()
   }
 
   // ---------- Backup ----------
@@ -127,20 +132,20 @@ export default function SettingsSheet({ open, onClose }) {
           {lastBackup && <p className="mt-2 text-xs text-slate-500">{t('set.lastBackup', { date: lastBackup })}</p>}
         </section>
 
-        {/* 4. Contractor Profile Card (Logout & Change Password) at the bottom */}
-        <section className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="truncate font-bold text-slate-900">{user.name} {t('auth.roleContractor')}</p>
-              <p className="truncate text-xs text-slate-500">{user.email}</p>
-            </div>
-            <Button variant="dangerOutline" size="sm" icon={LogOut} onClick={logout}>{t('auth.logout')}</Button>
-          </div>
-          <Button variant="secondary" size="sm" icon={KeyRound} className="mt-3 w-full" onClick={() => setPasswordOpen(true)}>
+        {/* 4. Security: change password */}
+        <section className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
+          <h3 className="text-base font-bold text-slate-800">{t('set.security')}</h3>
+          <p className="mb-3 mt-0.5 text-xs text-slate-500">{t('set.securityHint')}</p>
+          <Button variant="secondary" icon={KeyRound} className="w-full" onClick={() => setPasswordOpen(true)}>
             {t('pw.title')}
           </Button>
           <ChangePasswordForm open={passwordOpen} onClose={() => setPasswordOpen(false)} />
         </section>
+
+        {/* 5. Logout at the very bottom (asks first) */}
+        <Button variant="dangerOutline" icon={LogOut} className="w-full" onClick={confirmLogout}>
+          {t('auth.logout')}
+        </Button>
       </div>
     </Modal>
   )
